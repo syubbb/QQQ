@@ -1,1 +1,0 @@
-import{d as u}from"./chunk-XGGDPEPZ.js";function i(e,n){return e?.status==="live"?(e.items??[]).filter(t=>!n||u(t.venue,n)):[]}function m(e,n,t=!1){let o=i(e,n);return!t&&o.find(r=>r.category==="today")||o.find(r=>r.category==="upcoming")||null}export{m as a};

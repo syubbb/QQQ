@@ -27,8 +27,8 @@ jobs:
         run: python3 scripts/hydrate.py
       - name: Verify all hashes and dependencies
         run: python3 scripts/check.py
-      - name: Test movement safety and personal geometry
-        run: node scripts/test-personal.mjs
+      - name: Test movement safety and smooth input
+        run: node scripts/test-movement.mjs
       - name: Create downloadable ZIP
         run: python3 scripts/package.py
       - name: Save complete package to the repository

@@ -47,3 +47,8 @@ final result: blocked
 - Unit tests cover finite normals, unchanged mesh bounds under non-uniform scale, scaling idempotence, contextmenu prevention, secondary-button rejection, pointer-identity-safe joystick release, and blur/pagehide/visibility/touchcancel/Escape cancellation of movement and auto routing.
 - A source-scene screenshot confirmed the original large-head avatar and basic architectural geometry. The earlier render environment limitation has lifted in the connected browser, so post-deployment scene verification will be attempted.
 - This first pass is NOT a per-venue photographic reconstruction and does not claim parity with the generated concept target. Full target visual QA remains blocked/pending until accurate venue-specific modeling and comparisons are complete.
+
+## Restore original appearance and movement controls
+- Personal geometry, proportions, materials, version selector and comparison site removed by user request. Original scene assets are retained byte-for-byte.
+- Global context menu cancellation; manual input takes ownership of automatic routes; focus/capture interruption cancels stale input.
+- Short exponential input ramp with immediate zero-input stop, bounded timestep, fixed joystick speed without automatic sprint.

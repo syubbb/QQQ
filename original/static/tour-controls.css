@@ -1,4 +1,0 @@
-.tour-zoom-controls{display:flex;align-items:center;gap:4px}.tour-zoom-controls output{min-width:3.5em;text-align:center;font-size:12px;font-variant-numeric:tabular-nums}.tour-zoom-controls button{min-width:36px;min-height:36px}.tour-zoom-controls button:disabled{opacity:.45;cursor:default}
-.game-top .tools{flex-wrap:wrap;justify-content:flex-end}.tour-zoom-controls button{text-align:center}
-@media(max-width:900px){.tour-zoom-controls{display:grid;grid-template-columns:minmax(32px,1fr) minmax(2.5em,1fr) minmax(32px,1fr);gap:3px;width:100%}.tour-zoom-controls output{min-width:0}.tour-zoom-controls button{min-width:0!important;min-height:44px;padding-inline:0!important}#tourZoomReset{grid-column:1/-1}}
-.touch-tablet .tour-zoom-controls{display:grid;grid-template-columns:1fr 1fr 1fr}.touch-tablet #tourZoomReset{grid-column:1/-1}

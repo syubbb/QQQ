@@ -17,8 +17,8 @@
     },
     "index.html": {
       "sourceSha256": "77f92371f1414ebb6085aa69fd81419f85c3fa00bcae3b52faf85dce163dcd8c",
-      "packagedSha256": "d817923d995ada4bc9e0ab4702252b2b44845e650366969daadb7f79edc8fa52",
-      "bytes": 29030
+      "packagedSha256": "2f6ff779582dd409420ca5ad39875bdca439e021a0215f9b03e87ad7e6b350fd",
+      "bytes": 30222
     },
     "static/Paperlogy-400-extra-00-ASOXD54Q.woff2": {
       "sourceSha256": "2341c2462c52c87f8a3f3feaa01f5a45317a26f9b206ee432f02ec85d16192b8",
@@ -307,8 +307,8 @@
     },
     "static/app-IJN4JDBK.js": {
       "sourceSha256": "a5c0cdd3a67d23d0aa8f8d8894b9810cdadbe338ff129e5fe209083ed476c5b2",
-      "packagedSha256": "4b98b2543ab49e2d150e8f8859af66af9656b207d689b4162182b33c3dc7925a",
-      "bytes": 80839
+      "packagedSha256": "3a3409f0babde8cc28efaf69e6b5eb390f1bad4a8cb0192a8675116b165067eb",
+      "bytes": 80699
     },
     "static/ateez-bad-models-TUY3NPNB.glb": {
       "sourceSha256": "a423c50d8ac8243150231a8363115af315aafb2ac322cbb34754412f2ddff9b9",
@@ -787,8 +787,8 @@
     },
     "static/chunk-GCVNO3UR.js": {
       "sourceSha256": "f115c2febc71ae6a9b324ded92c875797aacf78dd31ee356be7eeed8057fef34",
-      "packagedSha256": "1ed6d89cdce2422af2a30c46511f16c0488f2b4810a9b9c5c68ce36c6f6f9ae3",
-      "bytes": 22193
+      "packagedSha256": "6d2b1e5203a6685d1510f75f0e9c766af95a6692909b845326af07c465d0ed93",
+      "bytes": 22407
     },
     "static/chunk-GCWLZZEM.js": {
       "sourceSha256": "07c96c22d49ddf0c05c0ce4ca20e5554c181d1bd37e0f4526268aa66f691f26f",
@@ -2043,21 +2043,21 @@
     },
     "static/tour-controls.css": {
       "sourceSha256": null,
-      "packagedSha256": "760b7a3bb2bc2d4fa2b1e95aaec77e651b1671e9d71f79afa8ea87f97b8a8876",
-      "bytes": 838,
+      "packagedSha256": "ee36fb4e672d6e4820197a179862992a6ab08f1fb3bf3c52979788139b4b0d32",
+      "bytes": 911,
       "localOnly": true
     },
-    "static/personal-input.js": {
+    "static/movement-controls.js": {
       "sourceSha256": null,
       "localOnly": true,
-      "packagedSha256": "933e5ec31230385ed875d778318f8bc15a54b5fb0474570ff6be6327d3dfdf28",
-      "bytes": 1714
+      "packagedSha256": "67ee23c8b9ae0ad35377e401e727751c95defd268f741f23aeab157f2685ceec",
+      "bytes": 2250
     },
-    "static/personal-style.js": {
+    "static/walk-input.js": {
       "sourceSha256": null,
       "localOnly": true,
-      "packagedSha256": "034e69d817ef3d7d17abe4c566028955bae2a55af7281d4c05550e2d42868300",
-      "bytes": 4265
+      "packagedSha256": "5d41223a2834b66cf20bac07011b17f5b2eb63eebbc1148e3de7e38423ba5468",
+      "bytes": 448
     }
   }
 }

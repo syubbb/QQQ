@@ -11,7 +11,7 @@ with zipfile.ZipFile(archive,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=
 site=root/'_site'
 if site.exists():shutil.rmtree(site)
 site.mkdir()
-for name in ['index.html','icon.svg','.nojekyll','static','data','downloads','original','version-switch.js']:
+for name in ['index.html','icon.svg','.nojekyll','static','data','downloads']:
     p=root/name
     if p.is_dir():shutil.copytree(p,site/name)
     else:shutil.copy2(p,site/name)

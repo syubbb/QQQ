@@ -1,1 +1,0 @@
-import"./chunk-TVJCFIUJ.js";var J="./day6-artist-photo-CCYYCTVG.webp";var q="./day6-artist-backdrop-B7VYWGR4.webp";var K=new URL(J,import.meta.url).href,x=new URL(q,import.meta.url).href;export{x as backdropURL,K as resultURL};

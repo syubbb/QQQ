@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {stepWalkInput} from '../static/walk-input.js';
+import {installInputSafety} from '../static/movement-controls.js';
+// Starts smoothly, is independent of frame frequency, and never drifts on release.
+const outcomes=[];
+for(const fps of [30,60,120]){
+ const state={x:0,y:0};
+ for(let n=0;n<fps;n++)stepWalkInput(state,1,1,1/fps);
+ assert(Math.hypot(state.x,state.y)<=1.000001);outcomes.push({...state});
+ stepWalkInput(state,0,0,1/fps);assert.deepEqual(state,{x:0,y:0});
+ stepWalkInput(state,.01,-.01,1/fps);assert.deepEqual(state,{x:0,y:0});
+}
+assert(Math.abs(outcomes[0].y-outcomes[2].y)<1e-6);
+const start={x:0,y:0};stepWalkInput(start,0,1,1/60);assert(start.y>0 && start.y<.4);
+const delayed={x:0,y:0},bounded={x:0,y:0};stepWalkInput(delayed,1,0,2);stepWalkInput(bounded,1,0,.05);assert.deepEqual(delayed,bounded);
+const win=new EventTarget(),doc=new EventTarget(),canvas=new EventTarget(),joystick=new EventTarget();
+let held=42,route=0,cancels=0,clears=0;
+const player={autoWalk:{cancel(){cancels++;}},clear(){clears++;}};
+installInputSafety({window:win,document:doc,canvas,joystick,getPlayer:()=>player,clearJoystick(){held=null;},releaseJoystick(id){if(id===held)held=null;},stopRoute(){route++;}});
+const event=(type,props={})=>{const e=new Event(type,{cancelable:true});Object.assign(e,props);return e;};
+win.dispatchEvent(event('pointerup',{pointerId:17}));assert.equal(held,42);
+win.dispatchEvent(event('pointerup',{pointerId:42}));assert.equal(held,null);
+let e=event('contextmenu');doc.dispatchEvent(e);assert(e.defaultPrevented);assert.equal(route,1);assert.equal(cancels,1);assert.equal(clears,1);
+e=event('pointerdown',{pointerType:'mouse',button:2});canvas.dispatchEvent(e);assert(e.defaultPrevented);
+for(const name of ['blur','pagehide','touchcancel']){const before=clears;win.dispatchEvent(event(name));assert(clears>before);}
+doc.hidden=true;let before=clears;doc.dispatchEvent(event('visibilitychange'));assert(clears>before);
+win.dispatchEvent(event('keydown',{code:'Escape'}));assert.equal(route,clears);
+before=route;win.dispatchEvent(event('keydown',{code:'KeyW'}));assert.equal(route,before+1);
+before=route;joystick.dispatchEvent(event('pointerdown'));assert.equal(route,before+1);
+before=clears;joystick.dispatchEvent(event('lostpointercapture'));assert.equal(clears,before+1);
+// Focusing the automatic action must preserve its stop toggle; clicking it must not restart the route.
+const automatic={closest(selector){return selector==='#autoEntryAction'||selector.includes('button')?automatic:null;}};
+e=event('focusin');Object.defineProperty(e,'target',{value:automatic});before=route;doc.dispatchEvent(e);assert.equal(route,before);
+const root=new URL('../',import.meta.url),html=readFileSync(new URL('index.html',root),'utf8'),app=readFileSync(new URL('static/app-IJN4JDBK.js',root),'utf8');
+assert(!/siteVersion|version-switch|我的版本|原版/.test(html));assert(!/refinePersonalWorld|personal-style/.test(app));
+assert(html.includes('walk-restore-20261210'));
+console.log('PASS: smooth frame-independent input, immediate release, bounded stalls, right-click suppression, route takeover, pointer identity and interruption cancellation; original single-version UI.');
+// Exercise the actual bundled player update rather than only the smoothing helper.
+const {db:T}=await import('../static/chunk-UTTWRDR2.js');
+const {runInNewContext}=await import('node:vm');
+// Load the actual class source without running browser texture initialization.
+const playerSource=readFileSync(new URL('static/chunk-GCVNO3UR.js',root),'utf8');
+const Player=runInNewContext(playerSource.slice(playerSource.indexOf('var q=51'),playerSource.indexOf('function vt('))+';ft',{z:T.MathUtils,stepWalkInput,O:()=>{}});
+function makePlayer(){
+ const p=Object.create(Player.prototype),model=new T.Group();
+ model.userData.tick=()=>{};model.userData.applyActions=()=>{};
+ Object.assign(p,{active:true,model,pos:new T.Vector3(),walkInput:{x:0,y:0},keys:new Set(['KeyW']),paused:()=>false,joyX:0,joyY:0,viewYaw:0,heading:0,manualViewUntil:0,ground:()=>0,free:()=>true,follow:()=>{},jumpStarted:-Infinity,cheerStarted:-Infinity});return p;
+}
+const p=makePlayer();p.update(1/60,1000);assert(p.pos.z>0 && p.pos.z<9.1/60);
+p.keys.clear();const stopped=p.pos.clone();for(let n=0;n<120;n++)p.update(1/60,1100+n*17);assert(p.pos.equals(stopped));
+const stalled=makePlayer(),normal=makePlayer();stalled.update(4,1000);normal.update(.05,1000);assert(stalled.pos.distanceTo(normal.pos)<1e-8);
+const joy=makePlayer();joy.keys.clear();joy.joyY=-1;for(let n=0;n<180;n++)joy.update(1/60,1000+n*17);const atThree=joy.pos.z;for(let n=0;n<60;n++)joy.update(1/60,5000+n*17);assert(Math.abs(joy.pos.z-atThree-9.1)<1e-5);
+joy.joyY=0;const released=joy.pos.clone();joy.update(1/60,7000);assert(joy.pos.equals(released));
+console.log('PASS: actual player stops on keyboard/joystick release, caps a stalled frame, and maintains constant joystick walking speed.');
