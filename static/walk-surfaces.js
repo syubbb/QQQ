@@ -33,7 +33,7 @@ export function createSurfacePicker(scene,player,T){
     const count=index?index.count:pos.count;
     for(let i=0;i+2<count;i+=3){
      a.fromBufferAttribute(pos,index?index.getX(i):i).applyMatrix4(transform);b.fromBufferAttribute(pos,index?index.getX(i+1):i+1).applyMatrix4(transform);c.fromBufferAttribute(pos,index?index.getX(i+2):i+2).applyMatrix4(transform);
-     normal.crossVectors(ab.subVectors(b,a),ac.subVectors(c,a));if(!normal.lengthSq()||normal.y/normal.length()<.72)continue;
+     normal.crossVectors(ab.subVectors(b,a),ac.subVectors(c,a));if(!normal.lengthSq()||Math.abs(normal.y/normal.length())<.72)continue;
      const triangle={ax:a.x,ay:a.y,az:a.z,bx:b.x,by:b.y,bz:b.z,cx:c.x,cy:c.y,cz:c.z};
      const x0=Math.floor(Math.min(a.x,b.x,c.x)/2),x1=Math.floor(Math.max(a.x,b.x,c.x)/2),z0=Math.floor(Math.min(a.z,b.z,c.z)/2),z1=Math.floor(Math.max(a.z,b.z,c.z)/2);
      if((x1-x0+1)*(z1-z0+1)>4096){wide.push(triangle);continue;}
@@ -56,7 +56,7 @@ export function createSurfacePicker(scene,player,T){
  }
  function pick(x,y,canvas){
   const rect=canvas.getBoundingClientRect();ray.near=0;ray.far=160;ray.setFromCamera(new T.Vector2((x-rect.left)/rect.width*2-1,-(y-rect.top)/rect.height*2+1),player.camera);
-  for(const hit of ray.intersectObjects(floors,false)){if(!hit.face)continue;const normalY=normal.copy(hit.face.normal).applyMatrix3(matrix.getNormalMatrix(hit.object.matrixWorld)).normalize().y;if(normalY<-.15)continue;return Object.assign(hit.point.clone(),{normalY});}return null;
+  for(const hit of ray.intersectObjects(floors,false)){if(!hit.face)continue;let normalY=normal.copy(hit.face.normal).applyMatrix3(matrix.getNormalMatrix(hit.object.matrixWorld)).normalize().y;const material=Array.isArray(hit.object.material)?hit.object.material[hit.face.materialIndex]:hit.object.material;if(normalY<-.72&&material?.side===T.DoubleSide)normalY=-normalY;if(normalY<-.15)continue;return Object.assign(hit.point.clone(),{normalY});}return null;
  }
  refresh();return {refresh,height,pick,dispose(){floors=[];cache.clear();cells.clear();wide.length=0;}};
 }
