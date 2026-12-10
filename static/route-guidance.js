@@ -104,11 +104,11 @@ export function turnCue(player,path,heading,canWalk=lineWalkable){
  return null;
 }
 
-function drawTurnGlyph(ctx,kind){
+function drawTurnGlyph(ctx,kind,color){
  ctx.save();
  if(kind.endsWith('left')){ctx.translate(128,0);ctx.scale(-1,1);}
- ctx.strokeStyle='#82ffcf';ctx.lineWidth=9;ctx.lineCap='round';ctx.lineJoin='round';
- ctx.shadowColor='#82ffcf';ctx.shadowBlur=8;ctx.beginPath();ctx.moveTo(39,105);
+ ctx.strokeStyle=color;ctx.lineWidth=9;ctx.lineCap='round';ctx.lineJoin='round';
+ ctx.shadowColor=color;ctx.shadowBlur=8;ctx.beginPath();ctx.moveTo(39,105);
  if(kind.startsWith('return')){
   ctx.lineTo(39,48);ctx.bezierCurveTo(39,16,89,16,89,48);ctx.lineTo(89,91);
   ctx.moveTo(75,77);ctx.lineTo(89,91);ctx.lineTo(103,77);
@@ -123,7 +123,9 @@ export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
  let scene=world.scene??world.player?.model;while(scene?.parent)scene=scene.parent;
  if(!scene||!world.automaticRoute)return {update(){},dispose(){}};
  const player=world.player,group=new T.Group();group.name='floor-route-guidance';scene.add(group);
- const canvas=document.createElement('canvas');canvas.width=canvas.height=128;drawGuideGlyph(canvas.getContext('2d'),GUIDE_STYLES[0],128);
+ const mobile=globalThis.matchMedia?.('(pointer: coarse), (max-width: 760px)').matches;
+ const style=mobile?{...GUIDE_STYLES[0],color:'#a6ddff'}:GUIDE_STYLES[0];
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=128;drawGuideGlyph(canvas.getContext('2d'),style,128);
  const guidePixel=Array.from(canvas.getContext('2d').getImageData?.(64,28,1,1)?.data??[]);
  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
  const turnTextures=new Map();
@@ -131,7 +133,7 @@ export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
   if(!kind)return texture;
   if(!turnTextures.has(kind)){
    const image=document.createElement('canvas');image.width=image.height=128;
-   drawTurnGlyph(image.getContext('2d'),kind);
+   drawTurnGlyph(image.getContext('2d'),kind,style.color);
    const map=new T.CanvasTexture(image);map.colorSpace=T.SRGBColorSpace;turnTextures.set(kind,map);
   }
   return turnTextures.get(kind);
