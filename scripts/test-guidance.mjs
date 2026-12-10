@@ -69,8 +69,21 @@ for(const end of [{x:15,z:0},{x:-15,z:0},{x:0,z:-15}]){
  const oriented=orientGuidePath(turning,[turning.pos,end]);
  const rounded=roundGuideCorners(turning,oriented);
  assert.notEqual(rounded,oriented);
- const markers=sampleGuidePath(rounded,1.05,5,2.75);
+ const markers=sampleGuidePath(rounded,1.85,7,2.75);
  assert(markers[0].z>1.4,'start the arc in front of the avatar');
  assert(markers.some(p=>Math.abs(p.dx)>.12&&Math.abs(p.dz)>.12),'use intermediate arc directions');
  assert.equal(roundGuideCorners(turning,oriented,()=>false),oriented,'keep original corners when the arc is blocked');
 }
+
+const turnScene=new T.Scene();
+const avatar={...turning,active:true,model:new T.Group()};
+turnScene.add(avatar.model);
+const wideGuide=createRouteGuidance({scene:turnScene,player:avatar,automaticRoute:()=>({x:0,z:-30})},T);
+wideGuide.update({zone:'outside'},0);
+const centers=turnScene.getObjectByName('floor-route-guidance').children.filter(m=>m.visible).map(m=>m.geometry.boundingSphere.center);
+assert(centers.length>=5);
+assert(Math.max(...centers.map(p=>Math.abs(p.x)))>2,'open-space U-turn must sweep visibly to the side');
+for(let i=0;i<centers.length;i++)for(let j=0;j<i;j++){
+ assert(Math.hypot(centers[i].x-centers[j].x,centers[i].z-centers[j].z)>=1.54,'folded routes must not stack marks');
+}
+wideGuide.dispose();

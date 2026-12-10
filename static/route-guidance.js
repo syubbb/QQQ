@@ -62,23 +62,26 @@ export function orientGuidePath(player,path,{canWalk=lineWalkable}={}){
  const projection=projectGuidePath(start,path);if(!projection)return path;
  const remaining=[start,...path.slice(projection.index)];
  // Join a few metres ahead so an about-face creates a short return curve instead of a line behind the player.
+ const initial=remaining.find(point=>distance(point,start)>.25)??remaining.at(-1);
+ const delta=Math.atan2(initial.x-start.x,initial.z-start.z)-heading;
+ const joinDistance=Math.cos(delta)<.8?6.5:3;
  let travelled=0,join=null,index=1;
  for(;index<remaining.length;index++){
   const a=remaining[index-1],b=remaining[index],length=distance(a,b);
-  if(travelled+length>=3){const t=(3-travelled)/length;join={x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t};break;}
+  if(travelled+length>=joinDistance){const t=(joinDistance-travelled)/length;join={x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t};break;}
   travelled+=length;
  }
  if(!join){join=remaining.at(-1);index=remaining.length-1;}
  const ahead=Math.sin(heading)*(join.x-start.x)+Math.cos(heading)*(join.z-start.z);
  const side=Math.cos(heading)*(join.x-start.x)-Math.sin(heading)*(join.z-start.z);
  const turning=Math.abs(Math.atan2(side,ahead))>Math.PI/5;
- for(const lead of turning?[3.6,2.9,1.8,.55]:[1.15,.55,.25]){
+ for(const lead of turning?[5,3.6,2.9,1.8,.55]:[1.15,.55,.25]){
   const forward={x:start.x+Math.sin(heading)*lead,z:start.z+Math.cos(heading)*lead};
   if(!canWalk(player,start,forward))continue;
   const toJoin={x:join.x-start.x,z:join.z-start.z};
   const away=Math.sin(heading)*toJoin.x+Math.cos(heading)*toJoin.z<0;
   const lowAlignedView=!!player.camera&&(player.viewPitch??.1)<.42&&Math.cos((player.viewYaw??heading)-heading)>.8;
-  const sidePaths=[1,-1].map(side=>[start,forward,{x:forward.x+Math.cos(heading)*side*1.45,z:forward.z-Math.sin(heading)*side*1.45},join]);
+  const sidePaths=[1,-1].map(side=>[start,forward,{x:forward.x+Math.cos(heading)*side*(away?Math.max(1.45,lead*.85):1.45),z:forward.z-Math.sin(heading)*side*(away?Math.max(1.45,lead*.85):1.45)},join]);
   // A small, collision-checked near-foot lane keeps the next chevrons outside the avatar silhouette.
   const variants=away?sidePaths:lowAlignedView?[...sidePaths,[start,forward,join]]:[[start,forward,join]];
   for(const points of variants){
@@ -103,7 +106,7 @@ export function roundGuideCorners(player,path,canWalk=lineWalkable){
  for(let i=1;i<anchors.length-1;i++){
   const a=anchors[i-1],b=anchors[i],c=anchors[i+1];
   const incoming=distance(a,b),outgoing=distance(b,c);
-  const trim=Math.min(2.1,incoming*.46,outgoing*.46);
+  const trim=Math.min(3.3,incoming*.48,outgoing*.48);
   if(trim<.15){rounded.push(b);continue;}
   const start={x:b.x+(a.x-b.x)*trim/incoming,z:b.z+(a.z-b.z)*trim/incoming};
   const end={x:b.x+(c.x-b.x)*trim/outgoing,z:b.z+(c.z-b.z)*trim/outgoing};
@@ -180,11 +183,10 @@ export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
    if(path.length){
     const oriented=orientGuidePath(player,path);
     const visiblePath=roundGuideCorners(player,oriented);
-    const curved=visiblePath!==oriented;
-    const points=curved
-     ? [...sampleGuidePath(visiblePath,1.05,5,2.75),...sampleGuidePath(visiblePath,1.65,30,8.0)]
-     : sampleGuidePath(visiblePath,1.65,35,2.75);
+    const points=sampleGuidePath(visiblePath,1.85,35,2.75);
     for(const point of points){
+     // Arc length alone cannot prevent overlap where the route doubles back.
+     if(records.some(marker=>distance(marker,point)<1.55&&Math.abs((marker.y??player.pos.y)-(point.y??player.pos.y))<.65))continue;
      const dx=player.pos.x-point.x,dz=player.pos.z-point.z;
      // Keep the painted chevrons clear of the avatar, including on a return bend.
      const forwardGap=Math.max(0,Math.abs(dx*point.dx+dz*point.dz)-.37);

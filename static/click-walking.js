@@ -1,5 +1,5 @@
-import {planGuidePath} from './route-guidance.js?v=curved-chevron-20261211';
-import {createSurfacePicker,traceWalkHeights} from './walk-surfaces.js?v=curved-chevron-20261211';
+import {planGuidePath} from './route-guidance.js?v=wide-chevron-20261211';
+import {createSurfacePicker,traceWalkHeights} from './walk-surfaces.js?v=wide-chevron-20261211';
 export function installClickWalking(world,T,{onStart=()=>{}}={}){
  const player=world.player,canvas=player.canvas;let scene=world.scene??player.model;while(scene?.parent)scene=scene.parent;
  const surfaces=createSurfacePicker(scene,player,T);let zone=null,walk=null,press=null;
