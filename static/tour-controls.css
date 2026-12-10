@@ -1,0 +1,1 @@
+.tour-zoom-controls{display:flex;align-items:center;gap:4px}.tour-zoom-controls output{min-width:3.5em;text-align:center;font-size:12px;font-variant-numeric:tabular-nums}.tour-zoom-controls button{min-width:36px;min-height:36px}.tour-zoom-controls button:disabled{opacity:.45;cursor:default}

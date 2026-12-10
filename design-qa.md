@@ -13,3 +13,12 @@ final result: blocked
 - Local browser preview: routing unavailable in this environment. This does not imply visual verification succeeded.
 - 3D navigation, seats, camera, wardrobe, rendering and mobile touch remain unverified.
 - User explicitly accepted packaging and deployment with untested 3D on 2026-12-10 and delegated completion. Deployment proceeds under that exception; this report remains blocked and is not a passed design QA report.
+
+## Navigation and zoom update
+
+- Language switching replaces browser history in place; no location.replace or reload is used by the language selector. Canonical text is retained for repeated switching; existing canvas, inputs, selected venue, and active scene remain attached.
+- Return-to-map URLs stay within /QQQ/.
+- Zoom controls and wheel/pinch ranges: 50%–300%, reset 100%; photo crop limits stay 66%–160%.
+- Static validation: 408 pinned hashes and 1,697 local references.
+- DOM regression checks: repeated language switches, dynamic labels, canvas/input identity, nickname value, and no-translate content. Zoom minimum, maximum, reset, null player, and photo crop limits checked.
+- 3D rendering, wheel/pinch on a real WebGL scene, and mobile touch remain unverified under the previously accepted environment limitation.

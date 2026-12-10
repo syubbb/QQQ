@@ -15,8 +15,8 @@
     },
     "index.html": {
       "sourceSha256": "77f92371f1414ebb6085aa69fd81419f85c3fa00bcae3b52faf85dce163dcd8c",
-      "packagedSha256": "3c326b3958ad74577243736ce217621de733e6beb1d1ba5cb1564bb81774294b",
-      "bytes": 29650
+      "packagedSha256": "b4bb72687f774d9a349edfee8915b356762e97b16c92fabd3688fde962d8c3d1",
+      "bytes": 30068
     },
     "static/Paperlogy-400-extra-00-ASOXD54Q.woff2": {
       "sourceSha256": "2341c2462c52c87f8a3f3feaa01f5a45317a26f9b206ee432f02ec85d16192b8",
@@ -305,8 +305,8 @@
     },
     "static/app-IJN4JDBK.js": {
       "sourceSha256": "a5c0cdd3a67d23d0aa8f8d8894b9810cdadbe338ff129e5fe209083ed476c5b2",
-      "packagedSha256": "26a588e9dbf89227841b6248d48bf5e2ff90d1d4b72a483057cdd704a2b6a92f",
-      "bytes": 79575
+      "packagedSha256": "71fe9401017126fe7e4379ddba7c8a82b3c904b7706bee3f28b4a52635743504",
+      "bytes": 80420
     },
     "static/ateez-bad-models-TUY3NPNB.glb": {
       "sourceSha256": "a423c50d8ac8243150231a8363115af315aafb2ac322cbb34754412f2ddff9b9",
@@ -785,8 +785,8 @@
     },
     "static/chunk-GCVNO3UR.js": {
       "sourceSha256": "f115c2febc71ae6a9b324ded92c875797aacf78dd31ee356be7eeed8057fef34",
-      "packagedSha256": "f115c2febc71ae6a9b324ded92c875797aacf78dd31ee356be7eeed8057fef34",
-      "bytes": 21922
+      "packagedSha256": "d82460feade6f07318f50a0a3cadc38dcc39d4bfc93c6bc54e2c5e67e4371980",
+      "bytes": 22055
     },
     "static/chunk-GCWLZZEM.js": {
       "sourceSha256": "07c96c22d49ddf0c05c0ce4ca20e5554c181d1bd37e0f4526268aa66f691f26f",
@@ -2032,6 +2032,18 @@
       "sourceSha256": "e8ea922fc8dfc5d00644ec5ea8d7668a644e89e401f96f1cae35320434232249",
       "packagedSha256": "e8ea922fc8dfc5d00644ec5ea8d7668a644e89e401f96f1cae35320434232249",
       "bytes": 2066172
+    },
+    "static/tour-controls.js": {
+      "sourceSha256": null,
+      "packagedSha256": "e5f449dc1e8158d73c02ae9d14595d22afd9ca0b777aa30eff78e2f23192e14d",
+      "bytes": 4875,
+      "localOnly": true
+    },
+    "static/tour-controls.css": {
+      "sourceSha256": null,
+      "packagedSha256": "5aab17e36e4a3cec07adc96387b171bd8bd4a972a34d55e84e0c81da523e5da4",
+      "bytes": 292,
+      "localOnly": true
     }
   }
 }
