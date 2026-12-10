@@ -6,9 +6,9 @@ const language = document.getElementById('tourLanguage');
 const settings = document.createElement('div');
 settings.className = 'site-settings';
 settings.setAttribute('aria-label', '首頁設定');
-settings.setAttribute('translate', 'no');
 const version = document.createElement('select');
 version.id = 'siteVersion';
+version.setAttribute('translate','no');
 version.setAttribute('aria-label', '版本切換');
 for (const [value, title] of [['personal','我的版本'],['original','原版（儲存點）']]) {
   const option = document.createElement('option');
