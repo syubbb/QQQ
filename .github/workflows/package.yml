@@ -33,13 +33,15 @@ jobs:
         run: node scripts/test-translations.mjs
       - name: Test floor route planning and glyphs
         run: node scripts/test-guidance.mjs
+      - name: Test static asset caching boundaries
+        run: node scripts/test-cache.mjs
       - name: Create downloadable ZIP
         run: python3 scripts/package.py
       - name: Save complete package to the repository
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add index.html icon.svg .nojekyll static data downloads
+          git add index.html icon.svg .nojekyll static data downloads asset-cache.js
           if ! git diff --cached --quiet; then
             git commit -m 'Save pinned Stage-on assets and downloadable package'
             git push origin HEAD:main

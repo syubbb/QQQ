@@ -10,25 +10,32 @@ assert.deepEqual(planGuidePath(player,{wait:true}),[]);assert.deepEqual(planGuid
 assert.deepEqual(planGuidePath(player,route,{canWalk:()=>false,findPath:()=>null}),[],'unreachable routes must not draw through walls');
 assert.deepEqual(planGuidePath(player,{x:NaN,z:0}),[]);
 assert(sampleGuidePath([{x:0,z:0},{x:0,z:1000}]).length<=40);
-const traces=[];
-function context(){const calls=[];traces.push(calls);return new Proxy({}, {get(obj,key){if(key==='createLinearGradient')return()=>({addColorStop(){}});return obj[key]??((...args)=>calls.push([key,...args]));},set(obj,key,value){obj[key]=value;return true;}});}
-assert.equal(GUIDE_STYLES.length,10);assert.equal(new Set(GUIDE_STYLES.map(s=>s.id)).size,10);
-for(const style of GUIDE_STYLES)drawGuideGlyph(context(),style);
-assert.equal(new Set(traces.map(x=>JSON.stringify(x))).size,10,'all ten glyph geometries must differ');
+function context(){return new Proxy({}, {get(obj,key){return obj[key]??(()=>{});},set(obj,key,value){obj[key]=value;return true;}});}
+assert.equal(GUIDE_STYLES.length,1);assert.equal(GUIDE_STYLES[0].id,'mint');
 globalThis.document={createElement:()=>({getContext:()=>context()})};
 const scene=new T.Scene(),model=new T.Group();scene.add(model);
-Object.assign(player,{model,active:true,free:()=>true});let style='mint',enabled=true,goal={x:0,z:20};
+Object.assign(player,{model,active:true,free:()=>true});let goal={x:0,z:20};
 const world={scene,player,automaticRoute:()=>goal};
-const guide=createRouteGuidance(world,T,{getStyle:()=>style,enabled:()=>enabled});guide.update({zone:'outside'},0);
+const guide=createRouteGuidance(world,T,{});guide.update({zone:'outside'},0);
 assert(guide.markerCount>0);assert.equal(player.autoWalk,undefined,'guide must not start automatic walking');
 const group=scene.getObjectByName('floor-route-guidance'),first=group.children[0];
 for(const mesh of group.children){const positions=mesh.geometry.attributes.position;for(let i=0;i<positions.count;i++)assert(Math.abs(positions.getY(i)-.045)<1e-5);}
 player.pos.z=1.1;guide.update({zone:'outside'},300);assert(first.material.opacity>0);
-guide.update({zone:'outside'},1550);assert.equal(first.parent,null,'walked-over marks must finish fading');
+guide.update({zone:'outside'},899);assert(first.visible,'passed arrow must remain during 0.6 second fade');
+guide.update({zone:'outside'},901);assert.equal(first.visible,false,'passed arrow must disappear after 0.6 seconds');
 player.pos.set(5,0,4);guide.update({zone:'outside'},2500);assert(group.children.some(mesh=>{const p=mesh.geometry.attributes.position;return p.getX(0)>2;}),'route must be replanned from deviated position');
-style='rings';guide.update({zone:'outside'},2600);assert(guide.markerCount>0);
-enabled=false;guide.update({zone:'outside'},2700);assert.equal(group.visible,false);
-enabled=true;guide.update({zone:'hall'},2800);assert.equal(group.visible,true);assert(guide.markerCount<=96);
+// No debounce: deviation must create a new route during the very next update.
+const previous=group.children.filter(m=>m.visible).map(m=>m.geometry.attributes.position.getX(0));
+player.pos.set(-5,0,4);guide.update({zone:'outside'},2501);
+assert(group.children.some(mesh=>mesh.visible&&mesh.geometry.attributes.position.getX(0)<-2));
+guide.update({zone:'hall'},2800);assert.equal(group.visible,true);assert(guide.markerCount<=80);
 player.seated=true;guide.update({zone:'hall'},2900);assert.equal(group.visible,false);
 guide.dispose();assert.equal(group.parent,null);assert.equal(guide.markerCount,0);
-console.log('PASS: collision-aware detours, no teleport/autowalk, wrong-turn replanning, walk-over fade, terrain placement, ten distinct glyphs, visibility and resource cleanup.');
+console.log('PASS: collision-aware detours, no teleport/autowalk, wrong-turn replanning, walk-over fade, terrain placement, single mint style, same-update rerouting, immediate opacity, exact 600ms fade, visibility and resource cleanup.');
+
+const sameFramePlayer={...player,pos:new T.Vector3(),active:true,seated:false,update(){this.pos.x=4;}};
+const frameScene=new T.Scene();sameFramePlayer.model=new T.Group();frameScene.add(sameFramePlayer.model);
+const original=sameFramePlayer.update;
+const sameFrame=createRouteGuidance({scene:frameScene,player:sameFramePlayer,automaticRoute:()=>({x:0,z:20}),getState:()=>({zone:'outside'})},T);
+sameFramePlayer.update(1/60,1);assert(sameFrame.markerCount>0);assert(frameScene.getObjectByName('floor-route-guidance').children.some(m=>m.material.opacity===.88));sameFrame.dispose();assert.equal(sameFramePlayer.update,original);
+console.log('PASS: guide updates inside player physics before rendering, without waiting for onFrame or a timer.');
