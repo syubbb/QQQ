@@ -183,7 +183,7 @@ export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
    if(path.length){
     const oriented=orientGuidePath(player,path);
     const visiblePath=roundGuideCorners(player,oriented);
-    const points=sampleGuidePath(visiblePath,1.85,35,2.75);
+    const points=sampleGuidePath(visiblePath,1.85,35,visiblePath!==oriented?1.1:2.75);
     for(const point of points){
      // Arc length alone cannot prevent overlap where the route doubles back.
      if(records.some(marker=>distance(marker,point)<1.55&&Math.abs((marker.y??player.pos.y)-(point.y??player.pos.y))<.65))continue;

@@ -82,6 +82,7 @@ const wideGuide=createRouteGuidance({scene:turnScene,player:avatar,automaticRout
 wideGuide.update({zone:'outside'},0);
 const centers=turnScene.getObjectByName('floor-route-guidance').children.filter(m=>m.visible).map(m=>m.geometry.boundingSphere.center);
 assert(centers.length>=5);
+assert(Math.abs(centers[0].z-1.1)<.15,"wide turn starts just in front of the avatar");
 assert(Math.max(...centers.map(p=>Math.abs(p.x)))>2,'open-space U-turn must sweep visibly to the side');
 for(let i=0;i<centers.length;i++)for(let j=0;j<i;j++){
  assert(Math.hypot(centers[i].x-centers[j].x,centers[i].z-centers[j].z)>=1.54,'folded routes must not stack marks');
