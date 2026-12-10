@@ -4,9 +4,11 @@
   "basePath": "/QQQ/",
   "files": {
     "data/performances-2026-12-10.json": {
-      "sourceSha256": "ff641d8ddee632cea09c080236829e32c3afdda9b93d93af14281e664c6463da",
-      "packagedSha256": "ff641d8ddee632cea09c080236829e32c3afdda9b93d93af14281e664c6463da",
-      "bytes": 27691
+      "sourceSha256": null,
+      "packagedSha256": "4d7fee2e98567a08657e0778aaa9d79d59582c4b96b77182f881a65847181ed9",
+      "bytes": 27692,
+      "localOnly": true,
+      "synchronizedFrom": "https://stage-on.kr/data/performances-2026-12-10.json"
     },
     "icon.svg": {
       "sourceSha256": "f3e14384e3c15b80419c259cbf977cc3ed4e03e31e8c31c50c6ac63d607f5a59",
@@ -15,7 +17,7 @@
     },
     "index.html": {
       "sourceSha256": "77f92371f1414ebb6085aa69fd81419f85c3fa00bcae3b52faf85dce163dcd8c",
-      "packagedSha256": "b4bb72687f774d9a349edfee8915b356762e97b16c92fabd3688fde962d8c3d1",
+      "packagedSha256": "034d21aa9f6acffbac83c743779c417107b16b25ad8a6f52f05735f23d1bb184",
       "bytes": 30068
     },
     "static/Paperlogy-400-extra-00-ASOXD54Q.woff2": {
@@ -560,8 +562,8 @@
     },
     "static/chunk-A53NXIPB.js": {
       "sourceSha256": "7461ed35b638ba6f633eb0849ad158ae6d246281a5612ed9468d2f906e8c7015",
-      "packagedSha256": "7461ed35b638ba6f633eb0849ad158ae6d246281a5612ed9468d2f906e8c7015",
-      "bytes": 316
+      "packagedSha256": "447490a3638c794311f16c0016fde05ca37b57eaf14b8f449303638f5a4a8d45",
+      "bytes": 342
     },
     "static/chunk-AAWWHCAY.js": {
       "sourceSha256": "e52e78c116b2e1ae317bcf3f69ea338485a74e70392f1970e02c3b80286c9876",
@@ -590,8 +592,8 @@
     },
     "static/chunk-AR6YI33U.js": {
       "sourceSha256": "fe20c5582af9f835603808fc3986a9a035d9787ea5deffee1232949c2620cf4b",
-      "packagedSha256": "b2ef3edb59c105c6ff04763521242938a5f9970e9bf2b708fbd452ecf3e5bd06",
-      "bytes": 4176
+      "packagedSha256": "7df8864c36b0c975edb5fefe8bfc2e728d94fd202568ba4dfc9863dff8f4eb33",
+      "bytes": 4209
     },
     "static/chunk-AUZQBUV3.js": {
       "sourceSha256": "cd97c1a355e8d309da3c93d0f9e28861350934ccd554797501630eed4d57d301",

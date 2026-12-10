@@ -1,0 +1,46 @@
+name: Sync live performance information
+on:
+  schedule:
+    - cron: '7 * * * *'
+    - cron: '3 15 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sync-performances.yml'
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: stage-on-package
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download and validate the original public schedule
+        run: python3 scripts/sync_performances.py
+      - name: Verify synchronized package
+        run: python3 scripts/check.py
+      - name: Refresh ZIP when schedule content changed
+        run: |
+          if ! git diff --quiet -- data/performances-*.json mirror-manifest.json index.html || test -n "$(git ls-files --others --exclude-standard data/performances-*.json)"; then
+            python3 scripts/package.py
+          fi
+      - name: Save synchronized data
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data index.html mirror-manifest.json downloads
+          if ! git diff --cached --quiet; then
+            git commit -m 'Synchronize original performance information'
+            git push origin HEAD:main
+          fi
+      - name: Publish updated schedule to GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/${{ github.repository }}/pages/builds"

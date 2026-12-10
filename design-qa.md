@@ -25,3 +25,11 @@ final result: blocked
 
 - Published browser verification: switched Traditional Chinese → English → Japanese → Korean → Traditional Chinese. The selected Kwanglim venue and persistent page controls remained attached; language/zoom labels updated in place.
 - Narrow-screen zoom controls use a three-column grid with a separate reset row. WebGL view rendering is still unverified.
+
+## Automatic schedule synchronization
+
+- GitHub Actions downloads the original dated snapshot hourly and shortly after midnight Asia/Seoul, validates all 14 venue records before writing, updates snapshot hashes and cache revision, and requests a Pages build after saving.
+- Invalid date, missing venue, and malformed items are rejected. Failure does not overwrite the served schedule.
+- Client refresh interval tested at 15 minutes (5 minutes for a partial source); existing memory/cache entries are capped accordingly.
+- Source collection timestamps/statuses remain unmodified and are exposed separately from the mirror synchronization timestamp in data/sync-status.json.
+- Schedule synchronization does not imply real-time ticket availability, nor automatic updates to models or hardcoded event assets.
