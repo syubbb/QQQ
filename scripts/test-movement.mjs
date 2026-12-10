@@ -34,7 +34,7 @@ const automatic={closest(selector){return selector==='#autoEntryAction'||selecto
 e=event('focusin');Object.defineProperty(e,'target',{value:automatic});before=route;doc.dispatchEvent(e);assert.equal(route,before);
 const root=new URL('../',import.meta.url),html=readFileSync(new URL('index.html',root),'utf8'),app=readFileSync(new URL('static/app-IJN4JDBK.js',root),'utf8');
 assert(!/siteVersion|version-switch|我的版本|原版/.test(html));assert(!/refinePersonalWorld|personal-style/.test(app));
-assert(html.includes('visible-route-20261210'));
+assert(html.includes('route-render-20261210'));
 assert(!/has-entry-footer|welcome-handle|data-open="privacy"/.test(html));
 assert(/<footer id="entryFooter" class="entry-footer" hidden><\/footer>/.test(html));
 console.log('PASS: smooth frame-independent input, immediate release, bounded stalls, right-click suppression, route takeover, pointer identity and interruption cancellation; original single-version UI.');

@@ -1,4 +1,4 @@
-import{traceWalkHeights,createSurfacePicker}from"./walk-surfaces.js?v=visible-route-20261210";
+import{traceWalkHeights,createSurfacePicker}from"./walk-surfaces.js?v=route-render-20261210";
 import {i as lineWalkable,j as detour} from './chunk-OGGOFZYC.js?v=guide-path-20261210';
 export const GUIDE_STYLES = [{id:'mint',name:'薄荷雙箭頭',color:'#82ffcf'}];
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -95,7 +95,7 @@ export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
  function reset(){for(const record of records.slice())release(record);path=[];routeKey=null;lastPos=null;failedAt=null;lastHeading=null;}
  function place(point,now){
   let mesh=pool.pop();
-  if(!mesh){mesh=new T.Mesh(geometry.clone(),new T.MeshBasicMaterial({map:texture,transparent:true,opacity:.88,depthWrite:false,depthTest:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,blending:T.NormalBlending}));mesh.raycast=()=>{};mesh.renderOrder=2;group.add(mesh);}
+  if(!mesh){mesh=new T.Mesh(geometry.clone(),new T.MeshBasicMaterial({map:texture,transparent:true,opacity:.88,depthWrite:false,depthTest:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,blending:T.NormalBlending,toneMapped:false}));mesh.raycast=()=>{};mesh.renderOrder=2;group.add(mesh);}
   mesh.visible=true;mesh.material.opacity=.88;
   const pos=mesh.geometry.attributes.position;
   const saved={x:player.pos.x,y:player.pos.y,z:player.pos.z},rows=new Map();
@@ -105,7 +105,7 @@ export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
     if(y===undefined){
      player.pos.set(point.x,point.y??saved.y,point.z);
      const cx=point.x+point.dx*forward,cz=point.z+point.dz*forward;
-     y=surfaces.height(cx,cz,player.ground(cx,cz))+.065;rows.set(forward,y);
+     const ground=player.ground(cx,cz);y=surfaces.height(cx,cz,Number.isFinite(ground)?ground:point.y??saved.y)+.065;rows.set(forward,y);
     }
     pos.setXYZ(i,point.x-point.dz*base[i*3]+point.dx*forward,y,point.z+point.dx*base[i*3]+point.dz*forward);
    }
@@ -142,7 +142,11 @@ export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
    }
    lastHeading=heading;lastPos={x:player.pos.x,z:player.pos.z};
   }
-  if(player.canvas?.dataset)player.canvas.dataset.floorGuideMarkers=String(records.length);
+  if(player.canvas?.dataset){
+   player.canvas.dataset.floorGuideMarkers=String(records.length);
+   const first=records[0],center=first?.mesh.geometry.boundingSphere?.center;
+   player.canvas.dataset.floorGuideDebug=JSON.stringify({root:scene.type,attached:group.parent===scene,rootVisible:scene.visible,meshVisible:first?.mesh.visible,position:[player.pos.x,player.pos.y,player.pos.z],point:first?[first.x,first.y,first.z]:null,center:center?[center.x,center.y,center.z]:null,groupPosition:group.position.toArray(),rootPosition:scene.position.toArray(),layers:[player.camera?.layers.mask,group.layers.mask,first?.mesh.layers.mask],blend:first?.mesh.material.blending});
+  }
  }
  // Physics calls this before the venue renders: no timeout and no extra-frame delay.
  const originalUpdate=player.update;

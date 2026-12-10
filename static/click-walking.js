@@ -1,5 +1,5 @@
-import {planGuidePath} from './route-guidance.js?v=visible-route-20261210';
-import {createSurfacePicker,traceWalkHeights} from './walk-surfaces.js?v=visible-route-20261210';
+import {planGuidePath} from './route-guidance.js?v=route-render-20261210';
+import {createSurfacePicker,traceWalkHeights} from './walk-surfaces.js?v=route-render-20261210';
 export function installClickWalking(world,T,{onStart=()=>{}}={}){
  const player=world.player,canvas=player.canvas;let scene=world.scene??player.model;while(scene?.parent)scene=scene.parent;
  const surfaces=createSurfacePicker(scene,player,T);let zone=null,walk=null,press=null;
