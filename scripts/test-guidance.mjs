@@ -19,6 +19,7 @@ const world={scene,player,automaticRoute:()=>goal};
 const guide=createRouteGuidance(world,T,{});guide.update({zone:'outside'},0);
 assert(guide.markerCount>0);assert.equal(player.autoWalk,undefined,'guide must not start automatic walking');
 const group=scene.getObjectByName('floor-route-guidance'),first=group.children[0];
+assert(Math.abs(first.geometry.boundingSphere.center.z-1.1)<1e-5,'first arrow starts roughly one body width ahead');
 for(const mesh of group.children){const positions=mesh.geometry.attributes.position;for(let i=0;i<positions.count;i++)assert(Math.abs(positions.getY(i)-.065)<1e-5);}
 guide.update({zone:'outside'},3000);assert(first.visible,'stationary route must remain visible without timed fade');assert.equal(first.material.opacity,.88);assert.equal(first.material.blending,T.NormalBlending,'mint must retain color on bright floors');
 player.heading=Math.PI/2;guide.update({zone:'outside'},3001);
@@ -56,7 +57,7 @@ console.log('PASS: wider outdoor obstacles can reconnect using multiple grid sca
 const camera=new T.PerspectiveCamera(48,2,.09,310);camera.zoom=.5;camera.position.set(0,1.3,-4.4);camera.lookAt(0,.7,2);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
 const viewer={pos:new T.Vector3(),ground:()=>0,free:()=>true,heading:0,viewYaw:0,viewPitch:.1,camera};
 const lane=orientGuidePath(viewer,[{x:0,y:0,z:0},{x:0,y:0,z:20}]);
-const projected=sampleGuidePath(lane,1.65,6,.35).map(p=>new T.Vector3(p.x,p.y+.065,p.z).project(camera));
+const projected=sampleGuidePath(lane,1.65,6,1.1).map(p=>new T.Vector3(p.x,p.y+.065,p.z).project(camera));
 const avatarCorners=[];for(const x of [-.5,.5])for(const y of [0,1.2])for(const z of [-.3,.3])avatarCorners.push(new T.Vector3(x,y,z).project(camera));
 const bodyWidth=Math.max(...avatarCorners.map(p=>Math.abs(p.x)));
 assert(projected.some(p=>Math.abs(p.x)>bodyWidth+.02),'near-foot arrows must extend beyond the avatar silhouette at 50% zoom');

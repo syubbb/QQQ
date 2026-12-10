@@ -1,4 +1,4 @@
-import{traceWalkHeights,createSurfacePicker}from"./walk-surfaces.js?v=near-foot-route-20261211";
+import{traceWalkHeights,createSurfacePicker}from"./walk-surfaces.js?v=arrow-clearance-20261211";
 import {i as lineWalkable,j as detour} from './chunk-OGGOFZYC.js?v=guide-path-20261210';
 export const GUIDE_STYLES = [{id:'mint',name:'薄荷雙箭頭',color:'#82ffcf'}];
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -69,13 +69,13 @@ export function orientGuidePath(player,path,{canWalk=lineWalkable}={}){
   travelled+=length;
  }
  if(!join){join=remaining.at(-1);index=remaining.length-1;}
- for(const lead of [.95,.55,.25]){
+ for(const lead of [1.15,.55,.25]){
   const forward={x:start.x+Math.sin(heading)*lead,z:start.z+Math.cos(heading)*lead};
   if(!canWalk(player,start,forward))continue;
   const toJoin={x:join.x-start.x,z:join.z-start.z};
   const away=Math.sin(heading)*toJoin.x+Math.cos(heading)*toJoin.z<0;
   const lowAlignedView=!!player.camera&&(player.viewPitch??.1)<.42&&Math.cos((player.viewYaw??heading)-heading)>.8;
-  const sidePaths=[1,-1].map(side=>[start,forward,{x:forward.x+Math.cos(heading)*side*1.1,z:forward.z-Math.sin(heading)*side*1.1},join]);
+  const sidePaths=[1,-1].map(side=>[start,forward,{x:forward.x+Math.cos(heading)*side*1.45,z:forward.z-Math.sin(heading)*side*1.45},join]);
   // A small, collision-checked near-foot lane keeps the next chevrons outside the avatar silhouette.
   const variants=away?sidePaths:lowAlignedView?[...sidePaths,[start,forward,join]]:[[start,forward,join]];
   for(const points of variants){
@@ -141,8 +141,14 @@ export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
    // Replace the entire old route atomically in this frame; no passed-mark fade or overlapping routes.
    for(const record of records.slice())release(record);
    if(path.length){
-    const visiblePath=orientGuidePath(player,path),points=sampleGuidePath(visiblePath,1.65,36,.35);
-    for(const point of points)place(point,now);
+    const visiblePath=orientGuidePath(player,path),points=sampleGuidePath(visiblePath,1.65,36,1.1);
+    for(const point of points){
+     const dx=player.pos.x-point.x,dz=player.pos.z-point.z;
+     // Keep the painted chevrons clear of the avatar, including on a return bend.
+     const forwardGap=Math.max(0,Math.abs(dx*point.dx+dz*point.dz)-.37);
+     const sidewaysGap=Math.max(0,Math.abs(-dx*point.dz+dz*point.dx)-.32);
+     if(Math.hypot(forwardGap,sidewaysGap)>=.55)place(point,now);
+    }
    }
    lastHeading=heading;lastPos={x:player.pos.x,z:player.pos.z};
   }
