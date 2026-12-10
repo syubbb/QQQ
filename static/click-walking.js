@@ -1,5 +1,5 @@
-import {planGuidePath} from './route-guidance.js?v=outdoor-click-20261210';
-import {createSurfacePicker,traceWalkHeights} from './walk-surfaces.js';
+import {planGuidePath} from './route-guidance.js?v=surface-index-20261210';
+import {createSurfacePicker,traceWalkHeights} from './walk-surfaces.js?v=surface-index-20261210';
 export function installClickWalking(world,T,{onStart=()=>{}}={}){
  const player=world.player,canvas=player.canvas;let scene=world.scene??player.model;while(scene?.parent)scene=scene.parent;
  const surfaces=createSurfacePicker(scene,player,T);let zone=null,walk=null;
@@ -9,7 +9,7 @@ export function installClickWalking(world,T,{onStart=()=>{}}={}){
   if(event.pointerType==='touch'||event.button!==0||!drag||drag.moved||drag.id!==event.pointerId||player.pinch||!player.active||player.seated||player.photoMode||player.paused?.())return;
   // A left tap walks; dragging still goes to the original camera controls.
   event.preventDefault();event.stopImmediatePropagation();player.drag=null;player.pinch=null;onStart();player.autoWalk?.cancel?.();
-  surfaces.refresh();const hit=surfaces.pick(event.clientX,event.clientY,canvas);if(!hit)return;
+  const hit=surfaces.pick(event.clientX,event.clientY,canvas);if(!hit)return;
   const path=planGuidePath(player,hit);if(path.length<2||Math.hypot(path.at(-1).x-hit.x,path.at(-1).z-hit.z)>.3)return;
   const terrain=traceWalkHeights(player,path);if(!terrain.length||Math.abs(terrain.at(-1).y-hit.y)>.45)return;
   player.clear();let index=1;
@@ -23,7 +23,7 @@ export function installClickWalking(world,T,{onStart=()=>{}}={}){
  const original=player.update;
  const wrapped=function(dt,now){
   const state=world.getState?.()??{},next=[state.zone,state.hallLevel,state.foyerFloor].join(':');
-  if(zone!==next){if(zone!==null)cancel();zone=next;}
+  if(zone!==next){if(zone!==null)cancel();zone=next;surfaces.refresh();}
   if(walk&&player.autoWalk===walk)walk.advance();
   return original.call(this,dt,now);
  };

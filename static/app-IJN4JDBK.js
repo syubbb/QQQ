@@ -1,6 +1,6 @@
-import{installClickWalking}from"./click-walking.js?v=outdoor-click-20261210";
+import{installClickWalking}from"./click-walking.js?v=surface-index-20261210";
 var tourClickWalking=null;
-import{createRouteGuidance}from"./route-guidance.js?v=outdoor-click-20261210";
+import{createRouteGuidance}from"./route-guidance.js?v=surface-index-20261210";
 var tourRouteGuide=null,tourWarmCache=new Map,tourEntryStarted=0;
 import{installInputSafety}from"./movement-controls.js?v=right-drag-20261210";
 import{createTranslator as tourCreateTranslator,observeTranslations as tourObserveTranslations,installZoomControls as tourInstallZoomControls}from"./tour-controls.js?v=context-translation-20261210";

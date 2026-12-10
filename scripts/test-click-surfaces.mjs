@@ -11,7 +11,10 @@ const upper=new T.Mesh(new T.BoxGeometry(2,.1,2),new T.MeshBasicMaterial());uppe
 const camera=new T.PerspectiveCamera(60,1,.1,100);camera.position.set(0,8,8);camera.lookAt(0,0,0);camera.updateMatrixWorld(true);
 const canvas=new EventTarget();canvas.getBoundingClientRect=()=>({left:0,top:0,width:400,height:400});canvas.focus=()=>{};
 const player={model,canvas,camera,pos:new T.Vector3(0,0,4),ground:()=>0,free:()=>true,active:true,paused:()=>false,clear(){this.drag=null;},update(){}};
-const surfaces=createSurfacePicker(scene,player,T);assert(Math.abs(surfaces.height(7,0,4)-4)<1e-6);assert(Math.abs(surfaces.height(7,0,0))<1e-6);surfaces.dispose();
+// A merged building mesh has a tall bounding box but still contains a valid tread.
+const merged=new T.BufferGeometry();merged.setAttribute('position',new T.Float32BufferAttribute([4,2,3,4,2,5,6,2,5,4,2,3,6,2,5,6,2,3,4,2,3,4,8,3,6,8,3],3));
+scene.add(new T.Mesh(merged,new T.MeshBasicMaterial()));
+const surfaces=createSurfacePicker(scene,player,T);assert(Math.abs(surfaces.height(5,4,2.12)-2)<1e-6);assert(Math.abs(surfaces.height(7,0,4)-4)<1e-6);assert(Math.abs(surfaces.height(7,0,0))<1e-6);surfaces.dispose();
 let starts=0;const original=player.update;
 const click=installClickWalking({scene,player,getState:()=>({zone:'outside'})},T,{onStart(){starts++;}});
 function up(button=0,moved=false,type='mouse'){
