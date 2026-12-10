@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {db as T} from '../static/chunk-UTTWRDR2.js';
-import {GUIDE_STYLES,planGuidePath,sampleGuidePath,drawGuideGlyph,createRouteGuidance,orientGuidePath,guidanceVisible,roundGuideCorners,avoidAvatar} from '../static/route-guidance.js';
+import {GUIDE_STYLES,planGuidePath,sampleGuidePath,drawGuideGlyph,createRouteGuidance,orientGuidePath,guidanceVisible,roundGuideCorners,avoidAvatar,layoutGuideMarkers} from '../static/route-guidance.js';
 const player={pos:new T.Vector3(0,0,0),ground:()=>0,free:(x,z)=>!(Math.abs(x)<1.2 && z>3 && z<7)};
 const before=player.pos.clone(),route={x:0,z:12};
 const planned=planGuidePath(player,route);assert(planned.length>2,'blocked direct route needs a detour');assert(player.pos.equals(before),'planning must restore the player position');
@@ -85,7 +85,7 @@ assert(centers.length>=5);
 assert(Math.abs(centers[0].z-1.1)<.15,"wide turn starts just in front of the avatar");
 assert(Math.max(...centers.map(p=>Math.abs(p.x)))>2,'open-space U-turn must sweep visibly to the side');
 for(let i=0;i<centers.length;i++)for(let j=0;j<i;j++){
- assert(Math.hypot(centers[i].x-centers[j].x,centers[i].z-centers[j].z)>=1.54,'folded routes must not stack marks');
+ assert(Math.hypot(centers[i].x-centers[j].x,centers[i].z-centers[j].z)>=1.17,'folded routes must not stack marks');
 }
 wideGuide.dispose();
 
@@ -101,3 +101,15 @@ for(let i=1,departed=false;i<bypass.length;i++){
 }
 const restricted=avoidAvatar(turning,crossingPath,()=>false);
 assert(restricted.every(point=>Math.hypot(point.x,point.z)>=1.7));
+
+// Exercise a full rotation, with the same route planner and the production marker layout.
+const gaps=[];
+for(let degree=0;degree<360;degree+=5){
+ turning.heading=degree*Math.PI/180;
+ const oriented=orientGuidePath(turning,[turning.pos,{x:0,z:32}]);
+ const route=avoidAvatar(turning,roundGuideCorners(turning,oriented));
+ const marks=layoutGuideMarkers(route,turning.pos,1.1);
+ assert(marks.length>=12,'keep the guidance populated across all headings');
+ for(let i=1;i<marks.length;i++)gaps.push(marks[i].along-marks[i-1].along);
+}
+assert(Math.max(...gaps)<=2.7,'open-ground turns must not drop a full arrow interval: '+Math.max(...gaps));

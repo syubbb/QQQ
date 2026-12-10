@@ -81,7 +81,8 @@ export function orientGuidePath(player,path,{canWalk=lineWalkable}={}){
   const toJoin={x:join.x-start.x,z:join.z-start.z};
   const away=Math.sin(heading)*toJoin.x+Math.cos(heading)*toJoin.z<0;
   const lowAlignedView=!!player.camera&&(player.viewPitch??.1)<.42&&Math.cos((player.viewYaw??heading)-heading)>.8;
-  const sidePaths=[1,-1].map(side=>[start,forward,{x:forward.x+Math.cos(heading)*side*(away?Math.max(1.45,lead*.85):1.45),z:forward.z-Math.sin(heading)*side*(away?Math.max(1.45,lead*.85):1.45)},join]);
+  const preferredSide=side<0?-1:1;
+  const sidePaths=[preferredSide,-preferredSide].map(side=>[start,forward,{x:forward.x+Math.cos(heading)*side*(away?Math.max(1.45,lead*.85):1.45),z:forward.z-Math.sin(heading)*side*(away?Math.max(1.45,lead*.85):1.45)},join]);
   // A small, collision-checked near-foot lane keeps the next chevrons outside the avatar silhouette.
   const variants=away?sidePaths:lowAlignedView?[...sidePaths,[start,forward,join]]:[[start,forward,join]];
   for(const points of variants){
@@ -163,6 +164,34 @@ export function roundGuideCorners(player,path,canWalk=lineWalkable){
  return traceWalkHeights(player,rounded);
 }
 
+// Search along the curve for a safe mark instead of discarding an entire spacing interval.
+export function layoutGuideMarkers(path,avatar,offset){
+ const candidates=sampleGuidePath(path,.15,500,offset);
+ const marks=[];
+ let nextAlong=offset;
+ for(let i=0;i<candidates.length && marks.length<35;i++){
+  const point=candidates[i];
+  if(point.along<nextAlong-.001)continue;
+  const ahead=candidates[Math.min(i+5,candidates.length-1)];
+  const behind=candidates[Math.max(i-5,0)];
+  const turning=behind.dx*ahead.dx+behind.dz*ahead.dz<.98;
+  const delayed=point.along>nextAlong+.16;
+  const sizes=turning||delayed?[1,.88,.76]:[1];
+  for(const scale of sizes){
+   const dx=avatar.x-point.x,dz=avatar.z-point.z;
+   const forwardGap=Math.max(0,Math.abs(dx*point.dx+dz*point.dz)-.37*scale);
+   const sidewaysGap=Math.max(0,Math.abs(-dx*point.dz+dz*point.dx)-.32*scale);
+   if(Math.hypot(forwardGap,sidewaysGap)<.55)continue;
+   if(marks.some(mark=>distance(mark,point)<1.55*(scale+mark.scale)/2&&
+      Math.abs((mark.y??avatar.y)-(point.y??avatar.y))<.65))continue;
+   marks.push({...point,scale});
+   nextAlong=point.along+(turning?1.5:1.85);
+   break;
+  }
+ }
+ return marks;
+}
+
 export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
  let scene=world.scene??world.player?.model;while(scene?.parent)scene=scene.parent;
  if(!scene||!world.automaticRoute)return {update(){},dispose(){}};
@@ -186,7 +215,7 @@ export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
   try{
    player.pos.set(point.x,point.y??saved.y,point.z);
    for(let i=0;i<pos.count;i++){
-    const across=base[i*3],forward=base[i*3+1];
+    const across=base[i*3]*point.scale,forward=base[i*3+1]*point.scale;
     const x=point.x-point.dz*across+point.dx*forward;
     const z=point.z+point.dx*across+point.dz*forward;
     const ground=player.ground(x,z);
@@ -225,16 +254,7 @@ export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
     const visiblePath=avoidAvatar(player,roundGuideCorners(player,oriented));
     const beginsAtAvatar=visiblePath.length>0&&distance(player.pos,visiblePath[0])<.1;
     const startOffset=!beginsAtAvatar?.25:visiblePath!==oriented?1.1:2.75;
-    const points=sampleGuidePath(visiblePath,1.85,35,startOffset);
-    for(const point of points){
-     // Arc length alone cannot prevent overlap where the route doubles back.
-     if(records.some(marker=>distance(marker,point)<1.55&&Math.abs((marker.y??player.pos.y)-(point.y??player.pos.y))<.65))continue;
-     const dx=player.pos.x-point.x,dz=player.pos.z-point.z;
-     // Keep the painted chevrons clear of the avatar, including on a return bend.
-     const forwardGap=Math.max(0,Math.abs(dx*point.dx+dz*point.dz)-.37);
-     const sidewaysGap=Math.max(0,Math.abs(-dx*point.dz+dz*point.dx)-.32);
-     if(Math.hypot(forwardGap,sidewaysGap)>=.55)place(point,now);
-    }
+    for(const point of layoutGuideMarkers(visiblePath,player.pos,startOffset))place(point,now);
    }
    lastHeading=heading;lastPos={x:player.pos.x,z:player.pos.z};
   }
