@@ -1,6 +1,7 @@
 """Verify mirror integrity, static references, and self-contained GLB resources."""
 import hashlib,json,re,struct
 from pathlib import Path
+from urllib.parse import urlsplit
 root=Path(__file__).resolve().parents[1]
 manifest=json.loads((root/'mirror-manifest.json').read_text())
 for name,info in manifest['files'].items():
@@ -17,6 +18,7 @@ for p in root.rglob('*'):
     elif p.suffix=='.css':matches=re.findall(r'''url\(["']?([^"')]+)''',s)
     else:matches=re.findall(r'''(?:src|href)=["'](\./[^"']+)["']''',s)
     for v in matches:
+        v=urlsplit(v).path
         target=root/v[2:] if v.startswith('./static/') else p.parent/v
         assert target.is_file(),f'{p.relative_to(root)} -> missing {v}'
         refs+=1
