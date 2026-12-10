@@ -85,6 +85,40 @@ export function orientGuidePath(player,path,{canWalk=lineWalkable}={}){
  }
  return remaining;
 }
+export function turnCue(player,path,heading,canWalk=lineWalkable){
+ const projection=projectGuidePath(player.pos,path);
+ if(!projection)return null;
+ const [target]=sampleGuidePath(path,1,1,projection.along+3);
+ const next=target??path.at(-1);
+ const dx=next.x-player.pos.x,dz=next.z-player.pos.z;
+ if(Math.hypot(dx,dz)<1)return null;
+ const angle=Math.atan2(Math.sin(Math.atan2(dx,dz)-heading),Math.cos(Math.atan2(dx,dz)-heading));
+ if(Math.abs(angle)<Math.PI/5)return null;
+ const forwardX=Math.sin(heading),forwardZ=Math.cos(heading);
+ for(const lead of [2.75,2,1.4]){
+  const point={x:player.pos.x+forwardX*lead,z:player.pos.z+forwardZ*lead};
+  if(!canWalk(player,player.pos,point))continue;
+  const surface=traceWalkHeights(player,[player.pos,point]).at(-1);
+  return {...point,y:surface.y,dx:forwardX,dz:forwardZ,turn:(Math.abs(angle)>Math.PI*.76?'return-':'turn-')+(angle>0?'right':'left')};
+ }
+ return null;
+}
+
+function drawTurnGlyph(ctx,kind){
+ ctx.save();
+ if(kind.endsWith('left')){ctx.translate(128,0);ctx.scale(-1,1);}
+ ctx.strokeStyle='#82ffcf';ctx.lineWidth=9;ctx.lineCap='round';ctx.lineJoin='round';
+ ctx.shadowColor='#82ffcf';ctx.shadowBlur=8;ctx.beginPath();ctx.moveTo(39,105);
+ if(kind.startsWith('return')){
+  ctx.lineTo(39,48);ctx.bezierCurveTo(39,16,89,16,89,48);ctx.lineTo(89,91);
+  ctx.moveTo(75,77);ctx.lineTo(89,91);ctx.lineTo(103,77);
+ }else{
+  ctx.lineTo(39,64);ctx.quadraticCurveTo(39,37,66,37);ctx.lineTo(97,37);
+  ctx.moveTo(83,23);ctx.lineTo(97,37);ctx.lineTo(83,51);
+ }
+ ctx.stroke();ctx.restore();
+}
+
 export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
  let scene=world.scene??world.player?.model;while(scene?.parent)scene=scene.parent;
  if(!scene||!world.automaticRoute)return {update(){},dispose(){}};
@@ -92,6 +126,16 @@ export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
  const canvas=document.createElement('canvas');canvas.width=canvas.height=128;drawGuideGlyph(canvas.getContext('2d'),GUIDE_STYLES[0],128);
  const guidePixel=Array.from(canvas.getContext('2d').getImageData?.(64,28,1,1)?.data??[]);
  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
+ const turnTextures=new Map();
+ function markerTexture(kind){
+  if(!kind)return texture;
+  if(!turnTextures.has(kind)){
+   const image=document.createElement('canvas');image.width=image.height=128;
+   drawTurnGlyph(image.getContext('2d'),kind);
+   const map=new T.CanvasTexture(image);map.colorSpace=T.SRGBColorSpace;turnTextures.set(kind,map);
+  }
+  return turnTextures.get(kind);
+ }
  const surfaces=createSurfacePicker(scene,player,T);
  const records=[],pool=[],geometry=new T.PlaneGeometry(1.2,1.65,1,6),base=geometry.attributes.position.array.slice();
  let path=[],routeKey=null,lastZone=null,lastPos=null,disposed=false,failedAt=null,lastHeading=null;
@@ -100,7 +144,7 @@ export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
  function place(point,now){
   let mesh=pool.pop();
   if(!mesh){mesh=new T.Mesh(geometry.clone(),new T.MeshBasicMaterial({map:texture,transparent:true,opacity:.88,depthWrite:false,depthTest:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,blending:T.NormalBlending,toneMapped:false}));mesh.frustumCulled=false;mesh.raycast=()=>{};mesh.renderOrder=2;group.add(mesh);}
-  mesh.visible=true;mesh.material.opacity=.88;
+  mesh.visible=true;mesh.material.opacity=.88;mesh.material.map=markerTexture(point.turn);
   const pos=mesh.geometry.attributes.position;
   const saved={x:player.pos.x,y:player.pos.y,z:player.pos.z},rows=new Map();
   try{
@@ -142,7 +186,10 @@ export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
    for(const record of records.slice())release(record);
    if(path.length){
     const visiblePath=orientGuidePath(player,path),points=sampleGuidePath(visiblePath,1.65,35,1.1+1.65);
+    const cue=turnCue(player,path,heading);
+    if(cue)place(cue,now);
     for(const point of points){
+     if(cue&&(point.along<4.4||distance(point,cue)<1.4))continue;
      const dx=player.pos.x-point.x,dz=player.pos.z-point.z;
      // Keep the painted chevrons clear of the avatar, including on a return bend.
      const forwardGap=Math.max(0,Math.abs(dx*point.dx+dz*point.dz)-.37);
@@ -162,5 +209,5 @@ export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
  const originalUpdate=player.update;
  const wrappedUpdate=typeof originalUpdate==='function'?function(dt,now){const result=originalUpdate.call(this,dt,now);update(world.getState?.()??{},now);return result;}:null;
  if(wrappedUpdate)player.update=wrappedUpdate;
- return {update,dispose(){if(disposed)return;disposed=true;if(player.update===wrappedUpdate)player.update=originalUpdate;for(const mesh of group.children){mesh.geometry.dispose();mesh.material.dispose();}geometry.dispose();texture.dispose();surfaces.dispose();records.length=pool.length=0;group.removeFromParent();},get markerCount(){return records.length;}};
+ return {update,dispose(){if(disposed)return;disposed=true;if(player.update===wrappedUpdate)player.update=originalUpdate;for(const mesh of group.children){mesh.geometry.dispose();mesh.material.dispose();}geometry.dispose();texture.dispose();for(const map of turnTextures.values())map.dispose();surfaces.dispose();records.length=pool.length=0;group.removeFromParent();},get markerCount(){return records.length;}};
 }

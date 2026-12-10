@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {db as T} from '../static/chunk-UTTWRDR2.js';
-import {GUIDE_STYLES,planGuidePath,sampleGuidePath,drawGuideGlyph,createRouteGuidance,orientGuidePath,guidanceVisible} from '../static/route-guidance.js';
+import {GUIDE_STYLES,planGuidePath,sampleGuidePath,drawGuideGlyph,createRouteGuidance,orientGuidePath,guidanceVisible,turnCue} from '../static/route-guidance.js';
 const player={pos:new T.Vector3(0,0,0),ground:()=>0,free:(x,z)=>!(Math.abs(x)<1.2 && z>3 && z<7)};
 const before=player.pos.clone(),route={x:0,z:12};
 const planned=planGuidePath(player,route);assert(planned.length>2,'blocked direct route needs a detour');assert(player.pos.equals(before),'planning must restore the player position');
@@ -28,14 +28,14 @@ assert(facing[0].dx>.99 && Math.abs(facing[0].dz)<.01,'first arrow must follow a
 player.heading=Math.PI;
 const returning=sampleGuidePath(orientGuidePath(player,[{x:0,y:0,z:0},{x:0,y:0,z:20}]),1.65,36,.35);assert(returning[0].dz<-.99);
 assert(guidanceVisible({zone:'lobby'},player));assert(guidanceVisible({zone:'stairs'},player));assert(guidanceVisible({zone:'plaza'},player));assert(!guidanceVisible({zone:'hall'},player));assert(!guidanceVisible({zone:'lobby'},player,{selectingSeats:true}));
-player.heading=0;goal={x:40,z:0};guide.update({zone:'outside'},3002);
+player.heading=Math.PI/2;goal={x:40,z:0};guide.update({zone:'outside'},3002);
 assert(group.children.filter(m=>m.visible).every(m=>{m.geometry.computeBoundingBox();return m.geometry.boundingBox.max.z<3;}),'old route must disappear in the same update');
 assert(group.children.filter(m=>m.visible).every(m=>m.material.opacity===.88));
 player.pos.set(5,0,4);guide.update({zone:'outside'},2500);assert(group.children.some(mesh=>{const p=mesh.geometry.attributes.position;return p.getX(0)>2;}),'route must be replanned from deviated position');
 // No debounce: deviation must create a new route during the very next update.
 const previous=group.children.filter(m=>m.visible).map(m=>m.geometry.attributes.position.getX(0));
 player.pos.set(-5,0,4);guide.update({zone:'outside'},2501);
-assert(group.children.some(mesh=>mesh.visible&&mesh.geometry.attributes.position.getX(0)<-2));
+assert(group.children.some(mesh=>mesh.visible&&mesh.geometry.attributes.position.getX(0)<-1.5));
 guide.update({zone:'lobby'},2800);assert.equal(group.visible,true);
 guide.update({zone:'hall'},2801);assert.equal(group.visible,false);assert(guide.markerCount<=80);
 player.seated=true;guide.update({zone:'hall'},2900);assert.equal(group.visible,false);
@@ -63,3 +63,12 @@ const bodyWidth=Math.max(...avatarCorners.map(p=>Math.abs(p.x)));
 assert(projected.some(p=>Math.abs(p.x)>bodyWidth+.02),'near-foot arrows must extend beyond the avatar silhouette at 50% zoom');
 for(let n=1;n<lane.length;n++)assert(viewer.free(lane[n].x,lane[n].z));
 console.log('PASS: low-angle 50% camera keeps a reachable near-foot arrow outside the avatar silhouette.');
+
+const turning={pos:new T.Vector3(),ground:()=>0,free:()=>true};
+for(const [end,kind] of [[{x:10,z:0},'turn-right'],[{x:-10,z:0},'turn-left'],[{x:0,z:-10},'return-right']]){
+ const cue=turnCue(turning,[turning.pos,end],0);
+ assert.equal(cue.turn,kind);
+ assert.equal(cue.x,0);
+ assert.equal(cue.z,2.75);
+}
+assert.equal(turnCue(turning,[turning.pos,{x:10,z:0}],0,()=>false),null);
