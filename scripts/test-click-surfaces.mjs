@@ -18,7 +18,7 @@ const surfaces=createSurfacePicker(scene,player,T);assert(Math.abs(surfaces.heig
 let starts=0;const original=player.update;
 const click=installClickWalking({scene,player,getState:()=>({zone:'outside'})},T,{onStart(){starts++;}});
 function up(button=0,moved=false,type='mouse'){
- player.drag={id:1,moved};const event=new Event('pointerup',{cancelable:true});Object.assign(event,{pointerType:type,button,pointerId:1,clientX:200,clientY:200});canvas.dispatchEvent(event);return event;
+ player.drag={id:1,moved};const down=new Event('pointerdown');Object.assign(down,{pointerId:1,button,pointerType:type,clientX:200,clientY:200});canvas.dispatchEvent(down);if(moved){const move=new Event('pointermove');Object.assign(move,{pointerId:1,clientX:230,clientY:200});canvas.dispatchEvent(move);}const event=new Event('pointerup',{cancelable:true});Object.assign(event,{pointerType:type,button,pointerId:1,clientX:200,clientY:200});canvas.dispatchEvent(event);return event;
 }
 assert(up().defaultPrevented);assert.equal(starts,1);assert(player.autoWalk);assert(Math.abs(player.autoWalk.target.z)<.01);
 player.pos.copy(new T.Vector3(player.autoWalk.target.x,0,player.autoWalk.target.z));player.update(1/60,10);assert.equal(player.autoWalk,null,'arriving at target stops walking');

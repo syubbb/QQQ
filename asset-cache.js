@@ -1,5 +1,5 @@
 // Version is generated from the pinned static asset manifest during packaging.
-const STATIC_VERSION='bffd7d2280918b9d';
+const STATIC_VERSION='7113211f00f0d8ff';
 const CACHE='stage-on-static-'+STATIC_VERSION;
 const STATIC_PATH=new URL('./static/',self.location.href).pathname;
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
@@ -15,7 +15,7 @@ self.addEventListener('fetch',event=>{
  const answer=(async()=>{
   const cache=await caches.open(CACHE),saved=await cache.match(event.request);
   if(saved)return saved;
-  const response=await fetch(event.request);
+  const response=await fetch(new Request(event.request,{cache:'force-cache'}));
   if(response.ok&&response.type!=='opaque')saving=cache.put(event.request,response.clone()).catch(()=>{});
   return response;
  })();
