@@ -1,0 +1,1 @@
+{"name":"stage-on-pages-mirror","private":true,"version":"1.0.0","scripts":{"dev":"python3 scripts/serve.py","check":"python3 scripts/check.py"}}

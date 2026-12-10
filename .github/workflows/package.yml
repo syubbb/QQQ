@@ -1,0 +1,38 @@
+name: Package Stage-on snapshot
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/package.yml'
+      - 'mirror-manifest.json'
+      - 'scripts/**'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: stage-on-package
+  cancel-in-progress: false
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Recover pinned production assets
+        run: python3 scripts/hydrate.py
+      - name: Verify all hashes and dependencies
+        run: python3 scripts/check.py
+      - name: Create downloadable ZIP
+        run: python3 scripts/package.py
+      - name: Save complete package to the repository
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html icon.svg .nojekyll static data downloads
+          if ! git diff --cached --quiet; then
+            git commit -m 'Save pinned Stage-on assets and downloadable package'
+            git push origin HEAD:main
+          fi
