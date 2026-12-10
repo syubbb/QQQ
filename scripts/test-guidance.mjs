@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {db as T} from '../static/chunk-UTTWRDR2.js';
-import {GUIDE_STYLES,planGuidePath,sampleGuidePath,drawGuideGlyph,createRouteGuidance} from '../static/route-guidance.js';
+import {GUIDE_STYLES,planGuidePath,sampleGuidePath,drawGuideGlyph,createRouteGuidance,orientGuidePath,guidanceVisible} from '../static/route-guidance.js';
 const player={pos:new T.Vector3(0,0,0),ground:()=>0,free:(x,z)=>!(Math.abs(x)<1.2 && z>3 && z<7)};
 const before=player.pos.clone(),route={x:0,z:12};
 const planned=planGuidePath(player,route);assert(planned.length>2,'blocked direct route needs a detour');assert(player.pos.equals(before),'planning must restore the player position');
@@ -19,20 +19,27 @@ const world={scene,player,automaticRoute:()=>goal};
 const guide=createRouteGuidance(world,T,{});guide.update({zone:'outside'},0);
 assert(guide.markerCount>0);assert.equal(player.autoWalk,undefined,'guide must not start automatic walking');
 const group=scene.getObjectByName('floor-route-guidance'),first=group.children[0];
-for(const mesh of group.children){const positions=mesh.geometry.attributes.position;for(let i=0;i<positions.count;i++)assert(Math.abs(positions.getY(i)-.045)<1e-5);}
-player.pos.z=1.1;guide.update({zone:'outside'},300);assert(first.material.opacity>0);
-guide.update({zone:'outside'},899);assert(first.visible,'passed arrow must remain during 0.6 second fade');
-guide.update({zone:'outside'},901);assert.equal(first.visible,false,'passed arrow must disappear after 0.6 seconds');
+for(const mesh of group.children){const positions=mesh.geometry.attributes.position;for(let i=0;i<positions.count;i++)assert(Math.abs(positions.getY(i)-.065)<1e-5);}
+guide.update({zone:'outside'},3000);assert(first.visible,'stationary route must remain visible without timed fade');assert.equal(first.material.opacity,.88);
+player.heading=Math.PI/2;guide.update({zone:'outside'},3001);
+const facing=sampleGuidePath(orientGuidePath(player,[{x:0,y:0,z:0},{x:0,y:0,z:20}]),1.65,36,.35);
+assert(facing[0].dx>.99 && Math.abs(facing[0].dz)<.01,'first arrow must follow avatar facing from its feet');
+player.heading=Math.PI;
+const returning=sampleGuidePath(orientGuidePath(player,[{x:0,y:0,z:0},{x:0,y:0,z:20}]),1.65,36,.35);assert(returning[0].dz<-.99);
+assert(guidanceVisible({zone:'lobby'},player));assert(guidanceVisible({zone:'stairs'},player));assert(guidanceVisible({zone:'plaza'},player));assert(!guidanceVisible({zone:'hall'},player));assert(!guidanceVisible({zone:'lobby'},player,{selectingSeats:true}));
+player.heading=0;goal={x:40,z:0};guide.update({zone:'outside'},3002);
+assert(group.children.filter(m=>m.visible).every(m=>{m.geometry.computeBoundingBox();return m.geometry.boundingBox.max.z<3;}),'old route must disappear in the same update');
+assert(group.children.filter(m=>m.visible).every(m=>m.material.opacity===.88));
 player.pos.set(5,0,4);guide.update({zone:'outside'},2500);assert(group.children.some(mesh=>{const p=mesh.geometry.attributes.position;return p.getX(0)>2;}),'route must be replanned from deviated position');
 // No debounce: deviation must create a new route during the very next update.
 const previous=group.children.filter(m=>m.visible).map(m=>m.geometry.attributes.position.getX(0));
 player.pos.set(-5,0,4);guide.update({zone:'outside'},2501);
 assert(group.children.some(mesh=>mesh.visible&&mesh.geometry.attributes.position.getX(0)<-2));
-guide.update({zone:'lobby'},2800);assert.equal(group.visible,false);
+guide.update({zone:'lobby'},2800);assert.equal(group.visible,true);
 guide.update({zone:'hall'},2801);assert.equal(group.visible,false);assert(guide.markerCount<=80);
 player.seated=true;guide.update({zone:'hall'},2900);assert.equal(group.visible,false);
 guide.dispose();assert.equal(group.parent,null);assert.equal(guide.markerCount,0);
-console.log('PASS: collision-aware detours, no teleport/autowalk, wrong-turn replanning, walk-over fade, terrain placement, single mint style, same-update rerouting, immediate opacity, exact 600ms fade, visibility and resource cleanup.');
+console.log('PASS: collision-aware detours, no teleport/autowalk, wrong-turn replanning, persistent route, terrain placement, facing-led mint arrows, atomic rerouting, immediate opacity, lobby/plaza coverage, visibility and resource cleanup.');
 
 const sameFramePlayer={...player,pos:new T.Vector3(),active:true,seated:false,update(){this.pos.x=4;}};
 const frameScene=new T.Scene();sameFramePlayer.model=new T.Group();frameScene.add(sameFramePlayer.model);
@@ -40,3 +47,7 @@ const original=sameFramePlayer.update;
 const sameFrame=createRouteGuidance({scene:frameScene,player:sameFramePlayer,automaticRoute:()=>({x:0,z:20}),getState:()=>({zone:'outside'})},T);
 sameFramePlayer.update(1/60,1);assert(sameFrame.markerCount>0);assert(frameScene.getObjectByName('floor-route-guidance').children.some(m=>m.material.opacity===.88));sameFrame.dispose();assert.equal(sameFramePlayer.update,original);
 console.log('PASS: guide updates inside player physics before rendering, without waiting for onFrame or a timer.');
+
+const wideWall={pos:new T.Vector3(),ground:()=>0,free:(x,z)=>!(Math.abs(x)<15&&z>4&&z<9)};
+const widePath=planGuidePath(wideWall,{x:0,z:20});assert(widePath.length>2,'larger outdoor detour must not silently lose all arrows');
+console.log('PASS: wider outdoor obstacles can reconnect using multiple grid scales.');

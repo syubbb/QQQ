@@ -34,7 +34,7 @@ const automatic={closest(selector){return selector==='#autoEntryAction'||selecto
 e=event('focusin');Object.defineProperty(e,'target',{value:automatic});before=route;doc.dispatchEvent(e);assert.equal(route,before);
 const root=new URL('../',import.meta.url),html=readFileSync(new URL('index.html',root),'utf8'),app=readFileSync(new URL('static/app-IJN4JDBK.js',root),'utf8');
 assert(!/siteVersion|version-switch|我的版本|原版/.test(html));assert(!/refinePersonalWorld|personal-style/.test(app));
-assert(html.includes('right-drag-20261210'));
+assert(html.includes('facing-route-20261210'));
 assert(!/has-entry-footer|welcome-handle|data-open="privacy"/.test(html));
 assert(/<footer id="entryFooter" class="entry-footer" hidden><\/footer>/.test(html));
 console.log('PASS: smooth frame-independent input, immediate release, bounded stalls, right-click suppression, route takeover, pointer identity and interruption cancellation; original single-version UI.');
@@ -71,3 +71,18 @@ pointerCanvas.dispatchEvent(event('pointerup',{pointerId:2,clientX:100,clientY:1
 pointerCanvas.dispatchEvent(event('pointerdown',{pointerType:'mouse',pointerId:3,button:0,clientX:100,clientY:100}));
 pointerCanvas.dispatchEvent(event('pointerup',{pointerId:3,clientX:100,clientY:100}));assert.equal(picks,1);
 console.log('PASS: actual player right-drag rotates through contextmenu events, right-click never picks seats, and left-click picking remains available.');
+
+// Pointer deltas accumulate between rendered frames; large drags must not be truncated.
+pointerCanvas.dispatchEvent(event('pointerdown',{pointerType:'mouse',pointerId:4,button:2,clientX:100,clientY:100}));
+const dragStart=pointerPlayer.yaw;
+pointerCanvas.dispatchEvent(event('pointermove',{pointerId:4,clientX:300,clientY:100}));
+pointerCanvas.dispatchEvent(event('pointermove',{pointerId:4,clientX:700,clientY:100}));
+assert(Math.abs((pointerPlayer.yaw-dragStart)+600*.0038)<1e-9);
+const views=[];
+for(const fps of [30,60,120]){
+ const view=Object.create(Player.prototype);Object.assign(view,{yaw:2.2,viewYaw:0,pitch:.5,viewPitch:.1,drag:{moved:true},manualViewUntil:Infinity,canChangeView:()=>true});
+ for(let n=0;n<fps/2;n++){const old=view.viewYaw;view.updateView(1/fps,n*1000/fps);assert(view.viewYaw>=old&&view.viewYaw<=2.2);}
+ assert(2.2-view.viewYaw<.001);views.push(view.viewYaw);
+}
+assert(Math.max(...views)-Math.min(...views)<.001);
+console.log('PASS: fast mouse drags preserve every delta and camera easing converges smoothly across 30/60/120 FPS.');
