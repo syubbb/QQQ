@@ -2041,8 +2041,8 @@
     },
     "static/tour-controls.css": {
       "sourceSha256": null,
-      "packagedSha256": "5aab17e36e4a3cec07adc96387b171bd8bd4a972a34d55e84e0c81da523e5da4",
-      "bytes": 292,
+      "packagedSha256": "760b7a3bb2bc2d4fa2b1e95aaec77e651b1671e9d71f79afa8ea87f97b8a8876",
+      "bytes": 838,
       "localOnly": true
     }
   }

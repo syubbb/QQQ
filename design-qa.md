@@ -22,3 +22,6 @@ final result: blocked
 - Static validation: 408 pinned hashes and 1,697 local references.
 - DOM regression checks: repeated language switches, dynamic labels, canvas/input identity, nickname value, and no-translate content. Zoom minimum, maximum, reset, null player, and photo crop limits checked.
 - 3D rendering, wheel/pinch on a real WebGL scene, and mobile touch remain unverified under the previously accepted environment limitation.
+
+- Published browser verification: switched Traditional Chinese → English → Japanese → Korean → Traditional Chinese. The selected Kwanglim venue and persistent page controls remained attached; language/zoom labels updated in place.
+- Narrow-screen zoom controls use a three-column grid with a separate reset row. WebGL view rendering is still unverified.
