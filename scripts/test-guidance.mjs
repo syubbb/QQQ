@@ -51,3 +51,14 @@ console.log('PASS: guide updates inside player physics before rendering, without
 const wideWall={pos:new T.Vector3(),ground:()=>0,free:(x,z)=>!(Math.abs(x)<15&&z>4&&z<9)};
 const widePath=planGuidePath(wideWall,{x:0,z:20});assert(widePath.length>2,'larger outdoor detour must not silently lose all arrows');
 console.log('PASS: wider outdoor obstacles can reconnect using multiple grid scales.');
+
+// At a low, wide third-person view, a straight centered route can be hidden by the avatar.
+const camera=new T.PerspectiveCamera(48,2,.09,310);camera.zoom=.5;camera.position.set(0,1.3,-4.4);camera.lookAt(0,.7,2);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+const viewer={pos:new T.Vector3(),ground:()=>0,free:()=>true,heading:0,viewYaw:0,viewPitch:.1,camera};
+const lane=orientGuidePath(viewer,[{x:0,y:0,z:0},{x:0,y:0,z:20}]);
+const projected=sampleGuidePath(lane,1.65,6,.35).map(p=>new T.Vector3(p.x,p.y+.065,p.z).project(camera));
+const avatarCorners=[];for(const x of [-.5,.5])for(const y of [0,1.2])for(const z of [-.3,.3])avatarCorners.push(new T.Vector3(x,y,z).project(camera));
+const bodyWidth=Math.max(...avatarCorners.map(p=>Math.abs(p.x)));
+assert(projected.some(p=>Math.abs(p.x)>bodyWidth+.02),'near-foot arrows must extend beyond the avatar silhouette at 50% zoom');
+for(let n=1;n<lane.length;n++)assert(viewer.free(lane[n].x,lane[n].z));
+console.log('PASS: low-angle 50% camera keeps a reachable near-foot arrow outside the avatar silhouette.');

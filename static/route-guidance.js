@@ -1,4 +1,4 @@
-import{traceWalkHeights,createSurfacePicker}from"./walk-surfaces.js?v=surface-facing-20261210";
+import{traceWalkHeights,createSurfacePicker}from"./walk-surfaces.js?v=near-foot-route-20261211";
 import {i as lineWalkable,j as detour} from './chunk-OGGOFZYC.js?v=guide-path-20261210';
 export const GUIDE_STYLES = [{id:'mint',name:'薄荷雙箭頭',color:'#82ffcf'}];
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -74,7 +74,10 @@ export function orientGuidePath(player,path,{canWalk=lineWalkable}={}){
   if(!canWalk(player,start,forward))continue;
   const toJoin={x:join.x-start.x,z:join.z-start.z};
   const away=Math.sin(heading)*toJoin.x+Math.cos(heading)*toJoin.z<0;
-  const variants=away?[1,-1].map(side=>[start,forward,{x:forward.x+Math.cos(heading)*side*1.1,z:forward.z-Math.sin(heading)*side*1.1},join]):[[start,forward,join]];
+  const lowAlignedView=!!player.camera&&(player.viewPitch??.1)<.42&&Math.cos((player.viewYaw??heading)-heading)>.8;
+  const sidePaths=[1,-1].map(side=>[start,forward,{x:forward.x+Math.cos(heading)*side*1.1,z:forward.z-Math.sin(heading)*side*1.1},join]);
+  // A small, collision-checked near-foot lane keeps the next chevrons outside the avatar silhouette.
+  const variants=away?sidePaths:lowAlignedView?[...sidePaths,[start,forward,join]]:[[start,forward,join]];
   for(const points of variants){
    if(!points.slice(1).every((point,i)=>canWalk(player,points[i],point)))continue;
    const prefix=traceWalkHeights(player,points);return [...prefix,...remaining.slice(index)];
