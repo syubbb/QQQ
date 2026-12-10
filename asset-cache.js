@@ -1,5 +1,5 @@
 // Version is generated from the pinned static asset manifest during packaging.
-const STATIC_VERSION='d2ae84640ebfe2f9';
+const STATIC_VERSION='efe460a7ab64d0a2';
 const CACHE='stage-on-static-'+STATIC_VERSION;
 const STATIC_PATH=new URL('./static/',self.location.href).pathname;
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
