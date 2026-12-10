@@ -1,0 +1,1 @@
+import{b as n,d as i}from"./chunk-6W2JPU5A.js";var t=n-1.45;function f(e){if(!Number.isInteger(e)||e<0||e>=30)return null;let r=Math.floor(e/2);return{x:(e%2?1:-1)*(2.1+r%5*1.7),y:i.stageHeight,z:t-Math.floor(r/5)*1.65}}export{t as a,f as b};

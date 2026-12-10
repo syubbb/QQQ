@@ -33,3 +33,10 @@ final result: blocked
 - Client refresh interval tested at 15 minutes (5 minutes for a partial source); existing memory/cache entries are capped accordingly.
 - Source collection timestamps/statuses remain unmodified and are exposed separately from the mirror synchronization timestamp in data/sync-status.json.
 - Schedule synchronization does not imply real-time ticket availability, nor automatic updates to models or hardcoded event assets.
+
+## Personal version baseline
+
+- Frozen backup branch and original/ comparison build reference commit 46be06e14d743987196a4c97e23de8a90de18cdd. Both builds share only the version selector; original assets use a separate Git tree and cannot be altered by personal model changes.
+- Personal footer links and welcome social handle removed; empty hidden entryFooter retained because the existing application references its ID. Source provenance remains in README.
+- Home version selector preserves venue/language when switching independent builds.
+- Realism redesign is pending visual direction selection. No claim that models have already been rebuilt or verified.

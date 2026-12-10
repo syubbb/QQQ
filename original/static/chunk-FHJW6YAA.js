@@ -1,0 +1,1 @@
+import{D as i,I as s}from"./chunk-UTTWRDR2.js";var c=1.304674,g=1.43;function p(o){o.updateMatrixWorld(!0);let r=new s,a=new i;return o.traverseVisible(t=>{if(t.isMesh){let n=t.geometry.attributes.position;for(let e=0;e<n.count;e++)r.expandByPoint(a.fromBufferAttribute(n,e).applyMatrix4(t.matrixWorld))}}),r}export{c as a,g as b,p as c};

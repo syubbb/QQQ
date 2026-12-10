@@ -1,0 +1,1 @@
+import{a as s}from"./chunk-ZI2GOWGO.js";var g=32,n=55,a=25,e=11,o=-n/2,p=n/2,c=o-e/2,h=Object.freeze({width:g,length:n,front:o,back:p,stageWidth:a,stageDepth:e,stageZ:c,stageHeight:1.6,stageBack:o-e,deck:s(0,c,a,e)}),b=1.2,x=h.length/(2*264),i=t=>(t-594)*x,r={I:[424,531],J:[542,649],K:[660,766]},d=t=>i((r[t][0]+r[t][1])/2);export{h as a,b,x as c,i as d,r as e,d as f};

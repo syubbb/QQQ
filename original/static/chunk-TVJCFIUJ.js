@@ -1,0 +1,1 @@
+var t=Object.defineProperty;var e=(s,a)=>{for(var n in a)t(s,n,{get:a[n],enumerable:!0})};var j={en:"./static/locale-en-3d15747d6f8e1605.json",ja:"./static/locale-ja-f0466aa67efe1900.json","zh-Hans":"./static/locale-zh-Hans-84487b0126226ba0.json","zh-Hant":"./static/locale-zh-Hant-8c3b7b974df981b4.json"};export{e as a,j as b};
