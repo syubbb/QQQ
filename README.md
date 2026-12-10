@@ -37,3 +37,5 @@ ZIP：https://syubbb.github.io/QQQ/downloads/stage-on-package.zip
 依使用者指定移除首頁整塊底部說明、Instagram、聯絡資訊與隱私權入口。
 
 演出角色／演員翻譯沿用原站 castRole、castName 分類與原語系字典，切換語言及新載入演出資料皆保留分類。回歸檢查：`node scripts/test-translations.mjs`。
+
+地面導引：遊戲工具列「地面導引」提供 10 種可即時切換的標線，預設薄荷雙箭頭，可停用並記住偏好。標線依目前場館 automaticRoute 的下一段路徑與原自動行走的碰撞／繞路演算法規劃；走過約 1.2 秒淡出，偏離後重新規劃。標線僅畫在可行走路段，無法找到路徑時不畫穿牆直線。不更改角色位置、不接管手動移動；到達路段終點仍依原站互動進入下一區域。自動行走可照常使用。跨區域重新建立標線；乘坐、拍照及旅程動畫期間隱藏。測試：`node scripts/test-guidance.mjs`。

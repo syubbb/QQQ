@@ -31,6 +31,8 @@ jobs:
         run: node scripts/test-movement.mjs
       - name: Test contextual translations and live language changes
         run: node scripts/test-translations.mjs
+      - name: Test floor route planning and glyphs
+        run: node scripts/test-guidance.mjs
       - name: Create downloadable ZIP
         run: python3 scripts/package.py
       - name: Save complete package to the repository
