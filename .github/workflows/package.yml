@@ -6,6 +6,8 @@ on:
       - '.github/workflows/package.yml'
       - 'mirror-manifest.json'
       - 'scripts/**'
+      - 'index.html'
+      - 'data/**'
   workflow_dispatch:
 permissions:
   contents: write

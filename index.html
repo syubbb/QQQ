@@ -1,180 +1,164 @@
-<!DOCTYPE html>
-<html lang="zh-Hant">
+<!doctype html>
+<html lang="ko">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>星河藝術廳 3D 導覽</title>
-<meta name="claude:search" content="虛構場館「星河藝術廳」的 3D 走動導覽。可在外觀、大廳、觀眾席之間行走，選座位看視角、換角色與應援棒、拍照。類似網頁版虛擬場館參觀。">
-<style>
-/* 夜間劇場：深靛底、琥珀燈 */
-:root{--bg:#0d1022;--panel:#171b36ee;--line:#ffffff24;--ink:#f3f1ea;--dim:#a9aac4;--amber:#ffc766}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;-webkit-user-select:none;user-select:none}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+ <meta name="tour-schedule-revision" content="22540c3a90387410">
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <title>공연장 투어</title>
+ <meta name="description" content="공연장 건물 앞부터 로비, 객석까지. 서울의 공연장을 3D로 둘러보세요.">
+ <meta property="og:title" content="공연장 투어">
+ <meta property="og:description" content="공연장 건물 앞부터 로비, 객석까지. 서울의 공연장을 3D로 둘러보세요.">
+ <meta property="og:type" content="website">
+ <meta property="og:locale" content="ko_KR">
+ <meta property="og:url" content="https://syubbb.github.io/QQQ/">
+ <meta property="og:image" content="https://syubbb.github.io/QQQ/static/venue-tour-share-7264d5cc52172c49.jpg">
+ <meta property="og:image:type" content="image/jpeg">
+ <meta property="og:image:width" content="1200">
+ <meta property="og:image:height" content="630">
+ <meta property="og:image:alt" content="샤롯데씨어터, 고척스카이돔, KSPO DOME의 야간 3D 외관">
+ <meta name="twitter:card" content="summary_large_image">
+ <link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./static/styles-XU6RTIYE.css">
+<link rel="modulepreload" href="./static/chunk-A53NXIPB.js" data-tour-bootstrap>
+ <link rel="modulepreload" href="./static/chunk-CUO2A6JX.js" data-tour-bootstrap>
+ <link rel="modulepreload" href="./static/chunk-XMACSQY2.js" data-tour-bootstrap>
+ <link rel="modulepreload" href="./static/chunk-NSTCKC3F.js" data-tour-bootstrap>
+ <link rel="modulepreload" href="./static/chunk-3OVUXXZA.js" data-tour-bootstrap>
+ <link rel="modulepreload" href="./static/chunk-KNOZVCZ4.js" data-tour-bootstrap>
+ <link rel="modulepreload" href="./static/chunk-FCZVD3K2.js" data-tour-bootstrap>
+ <link rel="modulepreload" href="./static/chunk-TVJCFIUJ.js" data-tour-bootstrap>
 </head>
-<body>
-<style>
-canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
-button,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 12px;cursor:pointer}
-button.on{background:var(--amber);color:#221700;border-color:var(--amber)}
-button:focus-visible,select:focus-visible{outline:2px solid var(--amber)}
-.bar{position:fixed;display:flex;gap:6px;flex-wrap:wrap;z-index:2}
-#top{top:10px;left:10px;right:10px;justify-content:center}
-#tools{bottom:12px;right:12px;justify-content:flex-end;max-width:62%}
-#hint{position:fixed;left:50%;top:104px;transform:translateX(-50%);background:var(--panel);border-radius:20px;padding:4px 14px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
-#joy{position:fixed;left:18px;bottom:22px;width:110px;height:110px;border-radius:50%;background:#ffffff14;border:1px solid var(--line);touch-action:none;z-index:2}
-#knob{position:absolute;left:33px;top:33px;width:44px;height:44px;border-radius:50%;background:var(--amber)}
-#map{position:fixed;right:10px;top:140px;width:110px;height:130px;background:var(--panel);border-radius:10px}
-#dlg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,420px);max-height:78vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;z-index:5;display:none}
-#dlg h2{margin:0 0 10px;font-size:18px;color:var(--amber)}
-.row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;align-items:center}
-.sw{width:30px;height:30px;padding:0;border-radius:50%}
-.sw.on{outline:3px solid var(--ink)}
-.seats{display:grid;grid-template-columns:repeat(12,1fr);gap:3px}
-.seats button{padding:5px 0;border-radius:5px;font-size:11px}
-#dlg img{width:100%;border-radius:10px}
-</style>
-<canvas id="c"></canvas>
-<div class="bar" id="top"></div>
-<div id="hint"></div>
-<canvas id="map" width="220" height="260"></canvas>
-<div id="joy"><div id="knob"></div></div>
-<div class="bar" id="tools"></div>
-<div id="dlg" role="dialog"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>
-const L={
-zh:{s:['01 外觀','02 大廳','03 觀眾席'],auto:'自動前進',jump:'跳',seat:'選座位',me:'角色',photo:'拍照',show:'節目',help:'操作',low:'省電',stand:'起身',close:'關閉',
- h:['沿紅毯走進大門','走到深處的門進入觀眾席','走近座位區，或按「選座位」'],ht:'操作方式',hb:'WASD／方向鍵或左下搖桿移動，Shift 奔跑，空白鍵跳躍，拖曳畫面轉視角。虛構場館，與任何實際場地無關。',
- st:'節目資訊（範例）',sb:['星河室內樂之夜・每週五 19:30','冬季合唱音樂會・12/24 18:00'],floor:'樓',sat:'目前座位',row:'排',no:'號',hair:'髮色',cloth:'衣服',stick:'應援棒',hat:'帽子',save:'長按或右鍵儲存圖片'},
-ko:{s:['01 외관','02 로비','03 객석'],auto:'자동 걷기',jump:'점프',seat:'좌석',me:'캐릭터',photo:'사진',show:'공연',help:'도움말',low:'절전',stand:'일어서기',close:'닫기',
- h:['레드카펫을 따라 입장하세요','안쪽 문으로 객석에 들어가세요','좌석을 선택해 보세요'],ht:'조작 방법',hb:'WASD/방향키 또는 조이스틱으로 이동, Shift 달리기, Space 점프, 드래그로 시점 회전. 가상의 공연장입니다.',
- st:'공연 정보 (예시)',sb:['은하 실내악의 밤 · 매주 금 19:30','겨울 합창 음악회 · 12/24 18:00'],floor:'층',sat:'현재 좌석',row:'열',no:'번',hair:'머리색',cloth:'옷',stick:'응원봉',hat:'모자',save:'길게 누르거나 우클릭해 저장'},
-en:{s:['01 Exterior','02 Lobby','03 Hall'],auto:'Auto walk',jump:'Jump',seat:'Seats',me:'Avatar',photo:'Photo',show:'Shows',help:'Help',low:'Low power',stand:'Stand up',close:'Close',
- h:['Follow the red carpet to the doors','Take the far door into the hall','Pick a seat'],ht:'How to walk',hb:'WASD, arrows or joystick to move, Shift to run, Space to jump, drag to look. This venue is fictional.',
- st:'Shows (sample)',sb:['Galaxy Chamber Night · Fri 19:30','Winter Choir Concert · 24 Dec 18:00'],floor:'F',sat:'Your seat',row:'row',no:'seat',hair:'Hair',cloth:'Outfit',stick:'Lightstick',hat:'Hat',save:'Long-press or right-click to save'}};
-const $=id=>document.getElementById(id);
-let lang='zh',me={hair:'#2b1d16',cloth:'#4a78d0',stick:'#ff6fb5',hat:false};
-try{const s=JSON.parse(localStorage.getItem('xh-tour'));if(s){lang=L[s.lang]?s.lang:lang;Object.assign(me,s.me)}}catch(e){}
-const save=()=>{try{localStorage.setItem('xh-tour',JSON.stringify({lang,me}))}catch(e){}};
-const T=()=>L[lang];
-if(!window.THREE){$('hint').textContent='3D 函式庫載入失敗，請重新整理';}
-const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,preserveDrawingBuffer:true});
-const cam=new THREE.PerspectiveCamera(62,1,.1,300);
-let low=false;
-function size(){R.setPixelRatio(low?1:Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
-addEventListener('resize',size);size();
+<body class="has-entry-footer">
+ <section id="tourWelcome" class="tour-welcome" hidden aria-label="공연장 투어 시작 화면">
+  <div class="welcome-content">
+   <div class="welcome-art" aria-hidden="true"><span class="welcome-halo"></span><span class="welcome-sprite"></span><span class="welcome-spark welcome-spark-one">✦</span><span class="welcome-spark welcome-spark-two">✦</span></div>
+   <div class="welcome-copy"><span class="welcome-rule" aria-hidden="true"></span><h2 id="welcomeTitle">공연장 투어</h2><p id="welcomeCaption">공연장으로 가는 작은 설렘</p></div>
+  </div>
+  <p class="welcome-handle" translate="no">@stage_on.tour</p>
+  <button id="welcomeSkip" class="welcome-skip" type="button">바로 둘러보기 <span aria-hidden="true">→</span></button>
+ </section>
+ <script src="./static/welcome-90c8a0d8f12ff11a.js"></script>
+ <canvas id="world" tabindex="0" aria-label="3D 탐험 공간. W A S D 또는 방향키로 이동하고 마우스로 화면을 드래그해 둘러보세요."></canvas>
+ <div id="mapScreen">
+  <header class="brand"><div><b>공연장 투어</b></div><span class="edition">서울</span></header>
+  <select id="tourLanguage" aria-label="언어">
+   <option value="ko" lang="ko">한국어</option>
+   <option value="en" lang="en">English</option>
+   <option value="ja" lang="ja">日本語</option>
+   <option value="zh-Hans" lang="zh-Hans">简体中文</option>
+   <option value="zh-Hant" lang="zh-Hant">繁體中文</option>
+  </select>
+  <section class="atlas paper" aria-labelledby="atlasTitle" data-view="list">
+   <div class="atlas-head"><h1 id="atlasTitle">장소</h1><div class="view-switch" role="group" aria-label="장소 보기 방식"><button data-view="map" aria-pressed="false">지도</button><button data-view="list" aria-pressed="true">목록</button></div></div>
+   <div class="atlas-content">
+   <div class="tabs atlas-filters" role="group" aria-label="장소 종류"><button data-filter="theatre" class="active" aria-pressed="true">극장</button><button data-filter="concert" aria-pressed="false">콘서트장</button><button data-filter="cinema" aria-pressed="false">영화관</button><button data-filter="all" aria-pressed="false">전체</button></div>
+   <div class="map-wrap" aria-label="서울 장소 개념 지도">
+    <svg viewBox="0 0 480 280" role="img" aria-label="서울 한강 주변 장소의 대략적인 위치. 실제 길찾기용 지도가 아닙니다.">
+     <defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#d8dde4" stroke-width=".4"/></pattern></defs>
+     <rect width="480" height="280" fill="#f0f2ef"/>
+     <path d="M0 209C48 204 66 160 118 174S175 206 219 193S262 158 305 168S384 181 418 159S454 140 480 145" fill="none" stroke="#c4d4ff" stroke-width="24"/>
+     <path d="M-20 73L124 95 209 66 276 77 340 56 500 82M56 -10L95 114 132 200 147 300M258 -10L239 80 284 160 305 300M-10 253L168 220 260 239 400 214 500 230M335 -10L347 91 419 170 450 300" fill="none" stroke="#ffffff" stroke-width="9"/>
+     <path d="M-20 73L124 95 209 66 276 77 340 56 500 82M56 -10L95 114 132 200 147 300M258 -10L239 80 284 160 305 300M-10 253L168 220 260 239 400 214 500 230" fill="none" stroke="#c4ccd7" stroke-width=".7"/>
+     <path d="M140 54Q180 23 213 54L235 89 199 115 155 102Z M351 83Q405 66 433 100L424 135 369 131Z" fill="#e1e5eb"/>
+     <g fill="#8a929f" font-size="12" font-family="Malgun Gothic, sans-serif"><text x="163" y="76">남산</text><text x="98" y="129">용산</text><text x="263" y="248">강남</text><text x="423" y="114">송파</text><text x="208" y="209" fill="#5974aa">한강</text></g>
+    </svg>
+    <div id="mapPins"></div><span class="map-note">개념 지도</span>
+   </div>
+   <div id="placeList" class="place-list"></div></div>
+  <aside id="venuePanel" class="venue-card paper" aria-label="선택한 장소">
+   <div class="venue-meta"><span id="venueArea" hidden>신사동</span><span id="venueStatus" hidden></span><button class="info-button" data-open="about" aria-label="공간 안내">ⓘ</button></div>
+   <h2 id="venueName" hidden>광림아트센터 BBCH홀</h2><p id="venueAddress">서울 강남구 논현로163길 33</p>
+   <p class="model-label" hidden>아직 준비 중인 장소입니다</p>
+   <section id="inspireConcertPicker" hidden aria-label="공연 선택"><h3>공연 선택</h3><div id="inspireConcertChoices" class="inspire-concert-choices"></div></section>
+   <button id="enter" class="primary" disabled>입장하기 <span aria-hidden="true">→</span></button>
+  </aside></section>
+  <footer id="entryFooter" class="entry-footer"><p>개인이 제작한 비공식 가상 체험 서비스입니다.</p><nav aria-label="서비스 안내"><a href="https://www.instagram.com/stage_on.tour/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg><span translate="no">@stage_on.tour</span></a><a href="mailto:pani7071@gmail.com"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><span>문의</span></a><button data-open="privacy"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6Z"/><path d="m9 12 2 2 4-5"/></svg><span>개인정보 안내</span></button></nav></footer>
+ </div>
+ <div id="game" hidden>
+  <div class="game-top">
+  <header class="game-header"><button id="backMap" hidden class="icon-button" aria-label="장소 지도로 돌아가기"><span aria-hidden="true">←</span><small id="backLabel">장소 지도</small></button><div><b>블루스퀘어</b><span id="locationText">건물 앞 보행로</span><dl id="liveCounts" aria-label="접속 인원" hidden><div><dt>전체 접속</dt><dd id="liveTotalCount"></dd></div><div><dt>현재 공간</dt><dd id="liveCurrentCount"></dd></div></dl></div></header>
+  <nav class="route" aria-label="탐험 진행"><span data-step="outside" class="current">01 건물 앞</span><i></i><span data-step="lobby">02 로비</span><i></i><span data-step="hall">03 객석</span></nav>
+  <div id="toolsPanel" class="tools"><button id="returnMap">다른 장소 선택</button><button id="changeLook">캐릭터</button><button id="liveRooms" hidden>공간 선택</button><button id="day" aria-label="낮과 저녁 바꾸기">낮</button><button id="quality" aria-pressed="false">절전</button><button id="tabletJoystick" type="button" aria-controls="joystick" aria-pressed="true" hidden>조이스틱 끄기</button><button data-open="help">조작법</button><button id="shareTourButton" type="button">링크 공유</button><button data-open="about" aria-label="공간과 자료 안내">ⓘ</button></div>
+  </div>
+  <details id="minimap" class="minimap" open aria-label="공간 내 위치"><summary class="mini-title" aria-label="약도"><span id="miniTitle">보행로</span><span class="mini-toggle"><span>약도</span></span></summary><svg id="miniSvg" viewBox="0 0 120 120" aria-hidden="true"><rect id="miniBuilding" x="24" y="14" width="55" height="70" rx="2"/><g id="miniDcubeArea" style="display:none"><path id="miniDcubePark" fill="#dce8d6"/><path id="miniDcubeBuilding" fill="#e4e6db" stroke="#acb9a9" stroke-width="1.2"/></g><path id="miniPath" d="M17 93H85V43"/><path id="miniCrossing" style="display:none" d="M88 87.8H94.5 M88 90.5H94.5 M88 93.2H94.5 M88 95.9H94.5 M88 98.6H94.5"/><path id="miniWalkRoute" style="display:none" d="M99 106H91.2V80H61.9V64.8"/><g id="miniHangangjin" style="display:none" class="station-marker"><circle cx="56.5" cy="72.4" r="7"/><text x="56.5" y="76.4" text-anchor="middle">2</text></g><path id="miniBlueStairs" style="display:none" d="M79.65 64.45V36.6H77.2"/><g id="miniCharlotte" style="display:none" class="station-marker charlotte-station"><circle cx="86.4" cy="19.9" r="7"/><text x="86.4" y="23.9" text-anchor="middle">3</text></g><g id="miniDcube" style="display:none"><g id="miniDcube5" class="station-marker" style="--metro-line-6:#0052a4"><circle r="5"/><text y="4" text-anchor="middle">5</text></g><g id="miniDcube1" class="station-marker charlotte-station"><circle r="5"/><text y="4" text-anchor="middle">1</text></g></g><g id="miniKspo" style="display:none"><g id="miniGocheok" style="display:none"><ellipse id="miniGocheokDome"/><path id="miniGocheokRoad" class="mini-kspo-road"/><path id="miniGocheokRoute" style="stroke:#788f72;stroke-width:1.4;stroke-dasharray:2 2"/><g id="miniGocheokStation" class="station-marker" style="--metro-line-6:#0052A4"><circle r="4.6"/><text y="2.5" text-anchor="middle">2</text></g></g><g id="miniGocheokInside" style="display:none"><ellipse cx="60" cy="59" rx="49" ry="51"/><ellipse cx="60" cy="60" rx="39.1" ry="34" fill="#b8adcc"/><path d="M49 92H61V96H49Z" fill="#e5e9d9"/><path d="M43 32H77V38H62V44H64V49H56V44H58V38H43Z" fill="#606b78"/><path d="M43 53H77V68H43Z" fill="#a696bc"/><text x="85" y="100" font-size="7" fill="#354b53">로비</text><text x="60" y="78" text-anchor="middle" font-size="7" fill="#354b53">그라운드</text></g><g id="miniOlympicCampus" style="display:none"><ellipse cx="78" cy="16" rx="21" ry="15"/><text x="78" y="18" text-anchor="middle" font-size="4.5" fill="#526b68">KSPO</text><ellipse cx="35.5" cy="40.7" rx="16.5" ry="15"/><text x="35.5" y="39.5" text-anchor="middle" font-size="4" fill="#526b68">ticketLINK</text><text x="35.5" y="44.5" text-anchor="middle" font-size="3.7" fill="#526b68">준비 중</text><path class="mini-kspo-road" d="M48 100H116"/><path id="miniOlympicRoute" stroke-linecap="round" style="fill:none;stroke:#788f72;stroke-width:1.4;stroke-dasharray:2 2"/><g class="station-marker" style="--metro-line-6:#9b7b38"><circle cx="75.1" cy="95.4" r="4.2"/><text x="75.1" y="97.9" text-anchor="middle">3</text><circle cx="86.8" cy="95.4" r="4.2"/><text x="86.8" y="97.9" text-anchor="middle">4</text></g><g class="station-marker" style="--metro-line-6:#8353a3"><circle cx="75.1" cy="107.5" r="4.2"/><text x="75.1" y="110" text-anchor="middle">2</text><circle cx="82.5" cy="107.5" r="4.2"/><text x="82.5" y="110" text-anchor="middle">1</text></g></g><g id="miniKspoPark"><ellipse cx="60" cy="13" rx="23" ry="9"/><path class="mini-kspo-road" d="M8 100H112"/><path id="miniKspoRoute"/><g class="station-marker" style="--metro-line-6:#9b7b38"><circle cx="55" cy="93" r="4.6"/><text x="55" y="95.5" text-anchor="middle">3</text><circle cx="75" cy="93" r="4.6"/><text x="75" y="95.5" text-anchor="middle">4</text></g><g class="station-marker" style="--metro-line-6:#8353a3"><circle cx="55" cy="109" r="4.6"/><text x="55" y="111.5" text-anchor="middle">2</text><circle cx="67.5" cy="109" r="4.6"/><text x="67.5" y="111.5" text-anchor="middle">1</text></g></g><g id="miniKspoInside"><ellipse cx="60" cy="50" rx="51" ry="49"/><ellipse cx="60" cy="50" rx="42" ry="40"/></g>
+  <g id="miniBexco" style="display:none">
+   <path class="mini-kspo-road" d="M7 78H109"/>
+   <path class="mini-bexco-building" d="M25 8H94V40Q60 47 25 40Z"/>
+   <path class="mini-bexco-building" d="M22 43Q9 39 6 46L7 58Q10 65 21 62Z"/>
+   <text x="60" y="23" text-anchor="middle" font-size="8" font-weight="600" fill="#526b68">BEXCO</text>
+   <text x="60" y="33" text-anchor="middle" class="mini-bexco-label">제1전시장</text>
+   <path id="miniBexcoRoute" stroke-linecap="round"/>
+   <g class="station-marker" style="--metro-line-6:#00A84D">
+    <circle cx="18.4" cy="77.9" r="4.6"/><text x="18.4" y="80.4" text-anchor="middle">1</text>
+   </g>
+   <text x="26" y="85.5" class="mini-bexco-label">센텀시티역</text>
+  </g>
+ </g><circle id="miniTarget" cx="73" cy="40" r="4"/><g id="miniStations" style="display:none"><g class="station-marker"><circle cx="99" cy="80.3" r="7"/><text x="99" y="84.3" text-anchor="middle">9</text></g><g class="station-marker"><circle cx="99" cy="106.1" r="7"/><text x="99" y="110.1" text-anchor="middle">8</text></g></g><circle id="miniPlayer" cx="73" cy="100" r="4"/></svg><span id="distance">출구까지 7m</span><button id="chooseExit" class="text-button" hidden>출구 선택</button></details>
+  <div class="bottom-ui"><div class="action-bar"><button id="mobileTools" class="mobile-tools-toggle" aria-controls="toolsPanel" aria-expanded="false">메뉴</button><button id="interact" disabled><kbd>E</kbd><span id="interactLabel">입구로 이동 중</span></button><button id="scheduleButton">공연 안내</button><button id="seatsButton" hidden>좌석 선택</button><button id="shareSeatButton" hidden>시야 공유하기</button><button id="standButton" hidden>일어나기</button></div></div>
+  <div class="venue-activities" aria-label="캐릭터 동작"><button id="autoEntryAction" type="button" aria-pressed="false">자동</button><button id="jumpAction" type="button">점프</button><button id="restAction" type="button">앉기</button><button id="photoAction" type="button">사진 찍기</button></div>
+  <div id="photoFrame" class="photo-frame" hidden><span id="photoCountdown" aria-live="polite" hidden></span></div>
+  <div id="photoControls" class="photo-controls" hidden><div id="photoBoothLabel" class="photo-booth-label" hidden>✦ 모아 두컷</div><p id="photoHint">드래그로 구도를 맞춰 보세요.</p><div id="photoPoseOptions" class="photo-pose-options" role="group" aria-label="포즈 선택" hidden><button type="button" data-photo-pose="v" aria-pressed="true">브이</button><button type="button" data-photo-pose="gyaru" aria-pressed="false">갸루피스</button><button type="button" data-photo-pose="nyang" aria-pressed="false">냥냥</button></div><div id="photoProgress" class="photo-progress" role="group" hidden><span>01</span><span>02</span></div><div><button id="photoClose" type="button">닫기</button><button id="photoShutter" type="button">사진 찍기</button></div></div>
+  <div class="touch-pad joystick" id="joystick" role="group" aria-label="이동 조이스틱"><span class="joystick-ring" aria-hidden="true"></span><span class="joystick-knob" aria-hidden="true"></span></div>
+ </div>
+ <div id="loading" class="loading" hidden><span class="loading-line"></span><span>이동 중</span></div>
+ <div id="toast" class="toast" role="status" hidden></div>
+ <div id="fatal" class="fatal paper" hidden role="alert"><h2>3D 화면을 열 수 없습니다</h2><p id="fatalText"></p><button id="reload" class="primary">화면 다시 열기</button></div>
 
-const mats={},mat=(c,glow)=>mats[c+glow]||(mats[c+glow]=glow?new THREE.MeshBasicMaterial({color:c}):new THREE.MeshLambertMaterial({color:c}));
-const cube=new THREE.BoxGeometry(1,1,1);
-function box(g,w,h,d,c,x,y,z,glow){const m=new THREE.Mesh(cube,mat(c,glow));m.scale.set(w,h,d);m.position.set(x,y,z);g.add(m);return m}
-function cyl(g,r,h,c,x,y,z){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,14),mat(c));m.position.set(x,y,z);g.add(m);return m}
-function sign(g,text,w,x,y,z){const c=document.createElement('canvas');c.width=1024;c.height=160;const k=c.getContext('2d');k.fillStyle='#ffd98c';k.font='bold 100px system-ui,sans-serif';k.textAlign='center';k.textBaseline='middle';k.fillText(text,512,80);const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w*160/1024),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true}));m.position.set(x,y,z);g.add(m)}
-function base(sky,amb,floor,w,d){const s=new THREE.Scene();s.background=new THREE.Color(sky);s.add(new THREE.HemisphereLight(0xdfe4ff,0x30251c,amb));const l=new THREE.DirectionalLight(0xffe2b0,.5);l.position.set(8,20,12);s.add(l);box(s,w,.2,d,floor,0,-.1,0);return s}
+ <dialog id="help"><div class="dialog-head"><div><span class="eyebrow">HOW TO WALK</span><h2>편안하게 둘러보세요</h2></div><button class="close" aria-label="닫기">×</button></div><dl class="controls-list"><div class="mobile-help"><dt>이동 조이스틱</dt><dd>조이스틱을 밀어 걷고, 앞으로 끝까지 밀고 있으면 더 빨리 걷습니다.</dd></div><div class="mobile-help"><dt>화면 드래그</dt><dd>한 손가락으로 시선을 돌리고, 두 손가락을 벌리거나 오므려 3D 시야를 확대·축소합니다.</dd></div><div class="mobile-help"><dt>점프</dt><dd>조이스틱을 밀면서 점프 버튼을 누를 수 있어요.</dd></div><div class="mobile-help"><dt>입장</dt><dd>문 가까이에서 입장 버튼을 누르세요. <span class="seat-help">객석은 좌석을 눌러 앉을 수 있어요.</span></dd></div><div class="desktop-help"><dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>방향키로도 이동합니다.</dd></div><div class="desktop-help"><dt><kbd>Shift</kbd></dt><dd>이동 키와 함께 누르면 2배 속도로 달립니다.</dd></div><div class="desktop-help"><dt>마우스 드래그</dt><dd>캐릭터 주위를 회전하며 둘러봅니다.</dd></div><div class="desktop-help"><dt><kbd>Space</kbd></dt><dd>점프합니다.</dd></div><div class="desktop-help"><dt><kbd>E</kbd></dt><dd>입구, 안내판, 출구 가까이에서 상호작용합니다.</dd></div><div class="seat-help"><dt>좌석 선택</dt><dd>객석에서 의자를 누르거나 ‘좌석 선택’을 여세요.</dd></div><div><dt>자동</dt><dd>자동을 누르면 입장 경로를 따라가요. 중지하거나 직접 움직이면 자동 이동이 끝나요.</dd></div><div><dt>사진 찍기</dt><dd>화면을 돌려 구도를 잡고 사진 찍기를 누르세요. 미리보기에서 저장할 수 있어요.</dd></div><div class="desktop-help"><dt><kbd>Esc</kbd></dt><dd>안내 창이나 사진 모드를 닫습니다.</dd></div></dl><p class="fine"><span class="seat-help">착석하면 1인칭으로 바뀝니다. 드래그로 시선을 돌리고, ‘일어나기’로 돌아오세요. </span>저사양 기기에서는 메뉴에서 ‘절전’을 선택하세요.</p><button class="primary close-help">산책 계속하기</button></dialog>
+ <dialog id="exitDialog"><div class="dialog-head"><h2>올림픽공원역 출구</h2><button class="close" aria-label="닫기">×</button></div><div id="exitChoices"></div></dialog>
+ <dialog id="liveRoomDialog" aria-labelledby="liveRoomTitle"><div class="dialog-head"><h2 id="liveRoomTitle">공간 선택</h2><button class="close" aria-label="닫기">×</button></div>
+  <p id="liveRoomStatus" role="status"></p><div id="liveRoomList"></div>
+  <div class="live-room-actions"><button id="newLiveRoom" type="button">새 공간 만들기</button><button id="refreshLiveRooms" type="button">새로고침</button><button id="copyLiveRoom" type="button">친구 초대<br>링크 복사</button></div>
+  <input id="liveRoomLink" type="url" aria-label="친구 초대 링크" readonly hidden>
+ </dialog>
+ <dialog id="about"><div class="dialog-head"><h2>공간 안내</h2><button class="close" aria-label="닫기">×</button></div><p>온라인 가상 체험 공간이라 실제 내부 구조와는 차이가 있습니다.</p><div class="dialog-foot"><button class="text-button" data-open="privacy">개인정보 안내</button></div></dialog>
 
-// 場景：每個都有行走範圍、出入口、阻擋物
-function exterior(){const s=base('#151a38',.75,'#2a2d3e',80,80);
- box(s,30,12,8,'#c9bda8',0,6,-24);box(s,32,1,10,'#8d806c',0,12.5,-24);
- for(let x=-12;x<=12;x+=4){cyl(s,.55,9,'#e8ddc6',x,4.5,-19);if(x)box(s,2,3,.1,'#ffcf7a',x,8,-19.9,true)}
- box(s,4,5,.2,'#ffe3a8',0,2.5,-19.9,true);sign(s,'星河藝術廳',14,0,10.6,-18.4);
- box(s,3.4,.04,42,'#9c2236',0,.02,1);
- for(let z=-14;z<22;z+=7)for(const x of[-7,7]){cyl(s,.1,4,'#555a70',x,2,z);box(s,.5,.5,.5,'#ffd98c',x,4.2,z,true);cyl(s,.2,1.4,'#4b3528',x*1.9,.7,z);const t=new THREE.Mesh(new THREE.ConeGeometry(1.6,3.6,9),mat('#1f5143'));t.position.set(x*1.9,3,z);s.add(t)}
- for(let i=0;i<160;i++){const a=i*2.4,r=90+i%30;box(s,.3,.3,.3,'#ffffff',Math.cos(a)*r,18+(i*7)%60,Math.sin(a)*r,true)}
- return{s,b:[-18,18,-19,26],start:[0,20],doors:[{x:0,z:-19,to:1}],block:[-12,-8,-4,4,8,12].map(x=>[x-.6,x+.6,-19.6,-18.4])}}
-function lobby(){const s=base('#2b2118',.9,'#cbb99c',28,36);
- box(s,28,9,.4,'#7a2a35',0,4.5,-18);box(s,.4,9,36,'#e6d9bf',-14,4.5,0);box(s,.4,9,36,'#e6d9bf',14,4.5,0);
- box(s,5,5,.3,'#2a1410',0,2.5,-17.7);sign(s,'觀眾席 HALL',7,0,6,-17.5);box(s,3,.04,34,'#9c2236',0,.02,0);
- const block=[];for(const x of[-7,7])for(const z of[-9,3]){cyl(s,.7,9,'#f1e6cc',x,4.5,z);block.push([x-.8,x+.8,z-.8,z+.8])}
- box(s,2,1.2,6,'#5a3a24',-11,.6,6);sign(s,'TICKETS',3,-11,2.4,6);block.push([-12.2,-9.8,3,9]);
- for(const z of[-8,0,8]){box(s,.1,3.4,2.6,'#ffcf7a',13.7,3,z,true)}
- for(const z of[-10,0,10]){const c=new THREE.Mesh(new THREE.SphereGeometry(.6,12,8),mat('#ffe3a8',true));c.position.set(0,8,z);s.add(c)}
- return{s,b:[-13,13,-17,16],start:[0,13],doors:[{x:0,z:-17,to:2},{x:0,z:16,to:0}],block}}
-const seats=[],floors=[{y:.35,z:-4,rows:6,dy:.28},{y:4.2,z:8,rows:3,dy:.55},{y:8,z:12,rows:3,dy:.65}];
-function hall(){const s=base('#0b0a12',.65,'#3a2630',30,46);
- box(s,22,1.2,8,'#8a5a32',0,.6,-18);box(s,24,10,.4,'#241a3a',0,5,-22.3);for(const x of[-12,12])box(s,2.5,11,1,'#8e1f33',x,5.5,-17);
- sign(s,'GALAXY HALL',12,0,8,-22);for(let x=-8;x<=8;x+=4)box(s,.6,.3,.6,'#fff0c4',x,10.5,-17,true);
- cyl(s,.05,1.5,'#222',0,1.95,-16);box(s,2.2,1,1.4,'#111',5,1.7,-19);
- for(const x of[-15,15])box(s,.4,14,46,'#33202c',x,7,0);
- floors.forEach((f,fi)=>{for(let r=0;r<f.rows;r++){const y=f.y+r*f.dy,z=f.z+r*1.7;
-   box(s,fi?24:22,.2,1.7,'#2a1b24',0,y-.45,z);
-   for(let n=0;n<12;n++){const x=(n-5.5)*1.4+(n<6?-1:1);box(s,1,.2,.8,'#a8283f',x,y,z);box(s,1,.9,.18,'#8e1f33',x,y+.45,z+.45);seats.push({f:fi,r,n,x,y,z})}}
-   if(fi)box(s,24,.8,.2,'#c79a52',0,f.y-.2,f.z-1)});
- return{s,b:[-14,14,-12,20],start:[0,-8],doors:[{x:-14,z:-8,to:1}],block:[[-13,-1.2,-4.6,5],[1.2,13,-4.6,5]]}}
-const scenes=[exterior(),lobby(),hall()];
-sign(scenes[2].s,'EXIT',2,-13.9,3,-8);scenes[2].s.children.at(-1).rotation.y=Math.PI/2;
-
-const av=new THREE.Group();let stickMesh,legs=[];
-function dress(){av.clear();legs=[-.18,.18].map(x=>box(av,.24,.7,.26,'#222433',x,.35,0));
- box(av,.7,.75,.42,me.cloth,0,1.07,0);box(av,.55,.52,.5,'#f2c7a5',0,1.7,0);box(av,.6,.2,.56,me.hair,0,2,0);box(av,.6,.4,.12,me.hair,0,1.76,.26);
- for(const x of[-.12,.12])box(av,.07,.08,.02,'#222',x,1.72,-.26,true);
- if(me.hat)box(av,.66,.2,.62,'#d64545',0,2.18,0);
- box(av,.14,.55,.16,me.cloth,-.46,1.1,0);box(av,.14,.55,.16,me.cloth,.46,1.1,0);
- box(av,.07,.3,.07,'#ddd',.46,.85,-.2);stickMesh=box(av,.14,.34,.14,me.stick,.46,1.14,-.2,true)}
-dress();
-
-let cur=0,pos=new THREE.Vector3(),yaw=0,pitch=.25,vy=0,auto=false,seat=null,t=0;
-function go(i,from){cur=i;seat=null;const S=scenes[i];let[x,z]=S.start;
- if(from!==undefined&&from>i){const d=S.doors.find(d=>d.to===from);if(d){x=d.x;z=d.z+(i?2.5:3)}}
- pos.set(x,0,z);yaw=0;pitch=.25;av.rotation.y=0;S.s.add(av);ui()}
-const keys={};
-addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;keys[e.code]=1;if(e.code==='Space'){e.preventDefault();jump()}if(e.code==='Escape')close()});
-addEventListener('keyup',e=>keys[e.code]=0);
-addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
-const jump=()=>{if(!seat&&pos.y===0)vy=6};
-let drag=null;const cv=$('c');
-cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
-cv.onpointermove=e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.005;pitch=Math.max(seat?-.7:-.1,Math.min(1.1,pitch+(e.clientY-drag[1])*.004));drag=[e.clientX,e.clientY]};
-cv.onpointerup=cv.onpointercancel=()=>drag=null;
-let jx=0,jy=0;const joy=$('joy');
-function stick(e){const r=joy.getBoundingClientRect();let x=(e.clientX-r.left-55)/45,y=(e.clientY-r.top-55)/45;const m=Math.max(1,Math.hypot(x,y));jx=x/m;jy=y/m;$('knob').style.transform=`translate(${jx*33}px,${jy*33}px)`}
-joy.onpointerdown=e=>{joy.setPointerCapture(e.pointerId);stick(e)};
-joy.onpointermove=e=>{if(joy.hasPointerCapture(e.pointerId))stick(e)};
-joy.onpointerup=joy.onpointercancel=()=>{jx=jy=0;$('knob').style.transform=''};
-
-function el(tag,text,fn,cls){const b=document.createElement(tag);b.textContent=text;if(fn)b.onclick=fn;if(cls)b.className=cls;return b}
-const close=()=>{$('dlg').style.display='none'};
-function open(title){const d=$('dlg');d.textContent='';d.style.display='block';d.append(el('h2',title));const body=el('div','');d.append(body,el('button',T().close,close));return body}
-function row(p,...k){const r=el('div','',null,'row');r.append(...k);p.append(r);return r}
-function seatDlg(fi=0){const b=open(T().seat);
- row(b,...[0,1,2].map(i=>el('button',(i+1)+' '+T().floor,()=>seatDlg(i),i===fi?'on':'')));
- const g=el('div','',null,'seats');row(b,el('span','▔ STAGE ▔'));b.append(g);
- seats.filter(s=>s.f===fi).forEach(s=>{const x=el('button',s.n+1,()=>sit(s),s===seat?'on':'');x.title=`${s.r+1} ${T().row} ${s.n+1} ${T().no}`;g.append(x)})}
-function sit(s){close();seat=s;auto=false;yaw=Math.atan2(s.x,s.z+18);pitch=0;ui()}
-function stand(){seat=null;pos.set(0,0,-8);yaw=0;pitch=.25;ui()}
-function meDlg(){const b=open(T().me);
- for(const[k,l,cs]of[['hair',T().hair,['#2b1d16','#8a5a2b','#e8c36a','#d8d8e0','#b0455a']],['cloth',T().cloth,['#4a78d0','#2f9c7a','#e0734d','#8b62c9','#eeeeee']],['stick',T().stick,['#ff6fb5','#6fe3ff','#c6ff5e','#ffd24a','#b98bff']]])
-  row(b,el('span',l),...cs.map(c=>{const x=el('button','',()=>{me[k]=c;dress();save();meDlg()},'sw'+(me[k]===c?' on':''));x.style.background=c;x.setAttribute('aria-label',l+' '+c);return x}));
- row(b,el('button',T().hat,()=>{me.hat=!me.hat;dress();save();meDlg()},me.hat?'on':''))}
-function photo(){R.render(scenes[cur].s,cam);const url=R.domElement.toDataURL('image/png');const b=open(T().photo);const i=new Image();i.src=url;i.alt=T().photo;b.append(i,el('p',T().save))}
-function info(h,lines){const b=open(h);lines.forEach(x=>b.append(el('p',x)))}
-function ui(){const t_=T(),top=$('top'),tl=$('tools');top.textContent='';tl.textContent='';
- t_.s.forEach((n,i)=>top.append(el('button',n,()=>{close();go(i)},i===cur?'on':'')));
- const sel=document.createElement('select');sel.setAttribute('aria-label','Language');for(const[k,n]of[['zh','繁中'],['ko','한국어'],['en','EN']])sel.append(new Option(n,k,false,k===lang));sel.onchange=()=>{lang=sel.value;save();close();ui()};top.append(sel);
- if(cur===2){tl.append(el('button',t_.seat,()=>seatDlg(seat?seat.f:0)));if(seat)tl.append(el('button',t_.stand,stand,'on'))}
- tl.append(el('button',t_.auto,()=>{if(seat)stand();auto=!auto;if(auto)yaw=0;ui()},auto?'on':''),el('button',t_.jump,jump),el('button',t_.me,meDlg),el('button',t_.photo,photo),el('button',t_.show,()=>info(t_.st,t_.sb)),el('button',t_.help,()=>info(t_.ht,[t_.hb])),el('button',t_.low,()=>{low=!low;size();ui()},low?'on':''));
- $('hint').textContent=seat?`${t_.sat}：${seat.f+1} ${t_.floor} · ${seat.r+1} ${t_.row} ${seat.n+1} ${t_.no}`:t_.h[cur];
- joy.style.display=seat?'none':''}
-function hit(x,z){const S=scenes[cur];return x<S.b[0]||x>S.b[1]||z<S.b[2]||z>S.b[3]||S.block.some(b=>x>b[0]&&x<b[1]&&z>b[2]&&z<b[3])}
-function map(){const k=$('map').getContext('2d'),S=scenes[cur],[a,b,c,d]=S.b,sc=Math.min(200/(b-a),240/(d-c)),X=x=>110+(x-(a+b)/2)*sc,Z=z=>130+(z-(c+d)/2)*sc;
- k.clearRect(0,0,220,260);k.strokeStyle='#888';k.strokeRect(X(a),Z(c),(b-a)*sc,(d-c)*sc);k.fillStyle='#666a8c';S.block.forEach(q=>k.fillRect(X(q[0]),Z(q[2]),(q[1]-q[0])*sc,(q[3]-q[2])*sc));
- k.fillStyle='#6fe3ff';S.doors.forEach(q=>k.fillRect(X(q.x)-8,Z(q.z)-4,16,8));k.fillStyle='#ffc766';k.beginPath();k.arc(X(pos.x),Z(pos.z),7,0,7);k.fill()}
-let last=0;
-function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);if(low&&dt<.032)return;last=now;t+=dt;
- if(seat){av.visible=false;cam.position.set(seat.x,seat.y+1.25,seat.z);cam.lookAt(seat.x-Math.sin(yaw)*Math.cos(pitch),seat.y+1.25-Math.sin(pitch),seat.z-Math.cos(yaw)*Math.cos(pitch))}
- else{av.visible=true;let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jy,r=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx;
-  if(auto){if(f||r){auto=false;ui()}else f=1}
-  const m=Math.hypot(f,r);let moved=false;
-  if(m>.1&&$('dlg').style.display!=='block'){const v=(keys.ShiftLeft||keys.ShiftRight?10:5.5)*dt/Math.max(1,m),dx=(-Math.sin(yaw)*f+Math.cos(yaw)*r)*v,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*r)*v;
-   if(!hit(pos.x+dx,pos.z)){pos.x+=dx;moved=true}if(!hit(pos.x,pos.z+dz)){pos.z+=dz;moved=true}
-   av.rotation.y=Math.atan2(-dx,-dz);if(auto&&!moved){auto=false;ui()}}
-  vy-=16*dt;pos.y=Math.max(0,pos.y+vy*dt);if(!pos.y)vy=0;
-  legs.forEach((l,i)=>l.position.z=moved?Math.sin(t*11+i*Math.PI)*.2:0);av.position.copy(pos);
-  const d=cur?6.5:8;cam.position.set(pos.x+Math.sin(yaw)*Math.cos(pitch)*d,pos.y+1.8+Math.sin(pitch)*d,pos.z+Math.cos(yaw)*Math.cos(pitch)*d);
-  if(cur){const S=scenes[cur];cam.position.x=Math.max(S.b[0],Math.min(S.b[1],cam.position.x));cam.position.z=Math.min(cam.position.z,S.b[3]+2)}
-  cam.lookAt(pos.x,pos.y+1.7,pos.z);
-  const door=scenes[cur].doors.find(q=>Math.hypot(pos.x-q.x,pos.z-q.z)<1.4);if(door){const a=auto;go(door.to,cur);auto=a&&door.to>0&&door.to<2;ui()}}
- map();R.render(scenes[cur].s,cam)}
-go(0);requestAnimationFrame(loop);
-</script>
+ <dialog id="privacy" aria-labelledby="privacyTitle"><div class="dialog-head"><h2 id="privacyTitle">개인정보 안내</h2><button class="close" aria-label="닫기">×</button></div><div class="privacy-copy"><p>공연장 투어는 회원가입 없이 이용할 수 있으며, 이름·전화번호·이메일을 입력받지 않습니다.</p><h3>브라우저에 저장되는 정보</h3><p>캐릭터 종류·의상·헤어·색상·소품 설정, 입력한 닉네임과 공연정보 캐시를 이용자의 브라우저에 저장합니다. 캐릭터 설정과 닉네임은 다음 방문에도 유지되며, 공연정보는 날짜에 따라 갱신됩니다. 브라우저 설정에서 이 사이트의 데이터를 삭제하면 지울 수 있습니다.</p><p id="soloPrivacy">캐릭터의 위치와 이동 내역은 운영자에게 전송하지 않습니다.</p><p id="livePrivacy" hidden>함께 둘러보기에서는 닉네임, 캐릭터 모습, 현재 위치와 방향을 연결 중에만 처리하고, 같은 공간의 가까운 방문자에게 표시합니다. 접속이 끝나면 해당 상태는 연결과 함께 사라집니다.</p><h3>사진 찍기</h3><p>사진은 이용자의 브라우저에서만 만들며, 화면에 보이는 캐릭터와 닉네임이 함께 담길 수 있습니다. 미리보기는 창을 닫으면 지워집니다. 저장하거나 공유한 사진은 이용자가 선택한 기기나 앱에 남습니다.</p><h3>사이트 접속 정보</h3><p>사이트 제공과 보안을 위해 Cloudflare를 사용합니다. 이 과정에서 IP 주소 등 접속·통신 정보가 처리될 수 있으며, 해외에서 처리될 수 있습니다. 구체적인 처리 조건은 Cloudflare의 공식 정책을 참고해 주세요.</p><a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare 개인정보 정책 ↗</a><h3>방문 통계</h3><p>공개 사이트에서는 Cloudflare Web Analytics를 사용해 방문 횟수, 페이지 조회수, 로딩 속도를 확인합니다. 방문 집계용 쿠키는 사용하지 않습니다.</p><h3>문의 및 개인정보 관련 요청</h3><p>문의 시 보내주신 이메일 주소·계정정보·문의 내용은 답변과 후속 문의 대응에 이용됩니다. 개인정보 관련 문의와 삭제 요청은 아래 이메일로 보내주세요.</p><a href="mailto:pani7071@gmail.com"><span class="__cf_email__" data-cfemail="39495857500e090e08795e54585055175a5654">[email&#160;protected]</span></a><p class="privacy-date">안내 기준일 2026.11.10</p></div></dialog>
+ <dialog id="schedule"><div class="dialog-head"><h2>공연 안내</h2><button class="close" aria-label="닫기">×</button></div><div class="tabs" role="group" aria-label="공연 기간"><button data-schedule="today" class="active" aria-pressed="true">공연 중</button><button data-schedule="upcoming" aria-pressed="false">공연 예정</button></div><div id="scheduleContent" aria-live="polite"></div></dialog>
+ <dialog id="shareTour" aria-labelledby="shareTourTitle">
+  <div class="dialog-head"><h2 id="shareTourTitle">링크 공유</h2><button class="close" aria-label="닫기">×</button></div>
+  <p id="tourShareHint" aria-live="polite">아래 링크를 복사해 친구에게 보내세요.</p>
+  <input id="tourShareLink" type="url" aria-label="공연장 투어 링크" readonly>
+  <div class="dialog-foot"><button id="copyTourLink" type="button">링크 복사</button><button id="nativeTourShare" type="button" hidden>공유하기</button></div>
+ </dialog>
+ <dialog id="shareSeat" aria-labelledby="shareSeatTitle"><div class="dialog-head"><h2 id="shareSeatTitle">시야 링크</h2><button class="close" aria-label="닫기">×</button></div><p>아래 링크를 복사해 친구에게 보내세요.</p><input id="shareLink" type="url" aria-label="좌석 시야 링크" readonly></dialog>
+ <dialog id="seatDialog"><div class="dialog-head"><h2>좌석 선택</h2><button class="close" aria-label="닫기">×</button></div>
+ <div class="seat-floors" role="group" aria-label="객석 층"><button data-seat-floor="0" aria-pressed="false" hidden>플로어</button><button data-seat-floor="1" aria-pressed="true">1층</button><button data-seat-floor="2" aria-pressed="false">2층</button><button data-seat-floor="3" aria-pressed="false">3층</button><button data-seat-floor="4" aria-pressed="false" hidden>4층</button></div>
+ <div class="seat-layout"><div class="seat-overview-wrap"><svg id="seatOverview" viewBox="0 0 600 410" role="img" aria-label="층별로 분리된 1층, 2층, 3층 좌석배치도"></svg><button id="seatMapExpand" class="text-button" aria-pressed="false">배치도 확대</button></div><div class="seat-detail-panel"><div id="seatBlocks" class="seat-blocks" role="group" aria-label="좌석 구역"></div><label class="seat-row-select">열 선택<select id="seatRow"></select></label><div id="seatGrid" class="seat-grid" role="group" aria-label="선택한 열의 좌석"></div><p id="seatReferenceNote" class="fine"></p></div></div>
+ <div class="seat-dialog-bottom"><div class="seat-detail"><b id="seatLabel">좌석을 선택해 주세요</b></div><button id="sitButton" class="primary" disabled>앉기 <span>→</span></button></div></dialog>
+ <dialog id="seatNotice" aria-labelledby="seatNoticeTitle"><div class="dialog-head"><h2 id="seatNoticeTitle">좌석 판매 보류 안내</h2><button class="close" aria-label="닫기">×</button></div><p id="seatNoticeBody"></p></dialog>
+ <dialog id="photoResult" aria-labelledby="photoResultTitle">
+  <div class="dialog-head"><h2 id="photoResultTitle">찍은 사진</h2><button class="close" aria-label="닫기">×</button></div>
+  <img id="photoImage" alt="공연장 투어에서 찍은 사진">
+  <p id="photoSaveHint" aria-live="polite"></p>
+  <div class="photo-result-actions"><button id="photoShare" type="button" hidden>앨범에 저장</button><a id="photoDownload" download>다운로드</a><button id="photoResultClose" type="button">닫기</button></div>
+ </dialog>
+ <dialog id="wardrobe"><div class="dialog-head"><h2>캐릭터 선택</h2><button class="close" aria-label="닫기">×</button></div>
+  <div class="wardrobe-body">
+   <div class="wardrobe-profile">
+    <div class="portrait-wrap"><canvas id="portrait" aria-label="선택한 캐릭터 미리보기"></canvas></div>
+    <div class="wardrobe-entry-options">
+     <div class="choice-group" role="group" aria-label="캐릭터"><button data-gender="0" aria-pressed="true">남자</button><button data-gender="1" aria-pressed="false">여자</button></div>
+     <button id="wardrobeConcertPicker" type="button" aria-haspopup="dialog" hidden><span>응원봉 선택</span><span id="wardrobeConcertArtist" hidden></span><span aria-hidden="true">›</span></button>
+    </div>
+    <div id="liveNicknameField" hidden>
+     <label class="live-nickname"><span class="nickname-label">닉네임 <small>(선택)</small></span><input id="liveNickname" type="text" maxlength="12" placeholder="비우면 방문자로 표시" autocomplete="off" spellcheck="false" aria-describedby="liveEntryNote"></label>
+     <p id="liveEntryNote">가까운 방문자에게 닉네임과 캐릭터가 보여요.</p>
+    </div>
+   </div>
+   <div class="wardrobe-options">
+    <h3>헤어</h3><div class="hair-choices" role="group" aria-label="헤어스타일"><button data-hair="0" aria-pressed="true">가르마</button><button data-hair="2" aria-pressed="false">올림머리</button><button data-hair="3" aria-pressed="false">짧은 머리</button></div>
+    <h3>옷</h3><div class="outfit-choices" role="group" aria-label="옷 선택"><button data-outfit="5" aria-pressed="true"><span>츄리닝</span></button><button data-outfit="3" aria-pressed="false"><span>니트</span></button><button data-outfit="1" aria-pressed="false"><span>블루종</span></button></div>
+    <div class="wardrobe-colors"><h3>옷 색상 <span id="wardrobeToneName"></span></h3><div id="wardrobeTones" class="tone-choices" role="group" aria-label="옷 색상"></div></div>
+    <h3>소품</h3><div class="item-choices" role="group" aria-label="소품 선택"><button data-item="0" aria-pressed="false">없음</button><button data-item="2" hidden aria-pressed="false">응원봉</button><button data-item="6" hidden aria-pressed="false">응원봉 머리띠</button><button data-item="1" aria-pressed="true">미니백</button><button data-item="3" aria-pressed="false">쌍안경</button><button data-item="4" aria-pressed="false">티켓</button><button id="theatreSloganButton" type="button" hidden aria-pressed="false">슬로건</button><button data-item="5" aria-pressed="false">선글라스</button></div>
+    <div id="theatreSloganOptions" class="wardrobe-slogan-options" hidden><label><span>배우 선택</span><select id="theatreSloganActor" aria-label="배우 선택" data-no-translate></select></label></div>
+    <div id="wardrobeSloganOptions" class="wardrobe-slogan-options" hidden></div>
+   </div>
+  </div><button id="confirmLook" class="primary">이 캐릭터로 입장 <span>→</span></button>
+ </dialog>
+ <dialog id="concertLightsticks" aria-labelledby="concertLightsticksTitle">
+  <div class="dialog-head"><h2 id="concertLightsticksTitle">응원봉 선택</h2><button class="close" aria-label="닫기">×</button></div>
+  <div id="concertArtists" role="group" aria-label="아티스트"></div>
+  <button type="button" id="removeConcertLightstick">응원봉 내려놓기</button>
+ </dialog>
+ <script type="module" src="./static/app-IJN4JDBK.js"></script>
 </body>
 </html>
