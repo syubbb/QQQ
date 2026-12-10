@@ -58,15 +58,15 @@ export function refinePersonalWorld(world,T,state={}) {
     const key=geometry.uuid+':'+[object.scale.x,object.scale.y,object.scale.z].map(v=>v.toFixed(4)).join(',');
     if(!saved.geometry.has(key)) saved.geometry.set(key,roundedGeometry(T,geometry,object.scale));
     const upgraded=saved.geometry.get(key);
-    if(upgraded){object.geometry=upgraded;saved.count++;}
+    if(upgraded){upgraded.userData.personalRounded=true;object.geometry=upgraded;saved.count++;}
     // Retain each venue's original colors, maps, transparency and material identity.
     const material=old=>{
-      if(!old?.isMeshStandardMaterial) return old;
+      if(!old?.isMeshStandardMaterial || old.userData?.personalSurface) return old;
       if(!saved.materials.has(old)){
         const copy=old.clone();
         copy.flatShading=false;
         if(!copy.transparent && copy.metalness<0.2) copy.roughness=Math.max(0.64,copy.roughness);
-        copy.needsUpdate=true;saved.materials.set(old,copy);
+        copy.userData.personalSurface=true;copy.needsUpdate=true;saved.materials.set(old,copy);
       }
       return saved.materials.get(old);
     };
