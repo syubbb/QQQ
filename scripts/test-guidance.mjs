@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {db as T} from '../static/chunk-UTTWRDR2.js';
-import {GUIDE_STYLES,planGuidePath,sampleGuidePath,drawGuideGlyph,createRouteGuidance,orientGuidePath,guidanceVisible,turnCue} from '../static/route-guidance.js';
+import {GUIDE_STYLES,planGuidePath,sampleGuidePath,drawGuideGlyph,createRouteGuidance,orientGuidePath,guidanceVisible,roundGuideCorners} from '../static/route-guidance.js';
 const player={pos:new T.Vector3(0,0,0),ground:()=>0,free:(x,z)=>!(Math.abs(x)<1.2 && z>3 && z<7)};
 const before=player.pos.clone(),route={x:0,z:12};
 const planned=planGuidePath(player,route);assert(planned.length>2,'blocked direct route needs a detour');assert(player.pos.equals(before),'planning must restore the player position');
@@ -64,11 +64,13 @@ assert(projected.some(p=>Math.abs(p.x)>bodyWidth+.02),'near-foot arrows must ext
 for(let n=1;n<lane.length;n++)assert(viewer.free(lane[n].x,lane[n].z));
 console.log('PASS: low-angle 50% camera keeps a reachable near-foot arrow outside the avatar silhouette.');
 
-const turning={pos:new T.Vector3(),ground:()=>0,free:()=>true};
-for(const [end,kind] of [[{x:10,z:0},'turn-right'],[{x:-10,z:0},'turn-left'],[{x:0,z:-10},'return-right']]){
- const cue=turnCue(turning,[turning.pos,end],0);
- assert.equal(cue.turn,kind);
- assert.equal(cue.x,0);
- assert.equal(cue.z,2.75);
+const turning={pos:new T.Vector3(),ground:()=>0,free:()=>true,heading:0};
+for(const end of [{x:15,z:0},{x:-15,z:0},{x:0,z:-15}]){
+ const oriented=orientGuidePath(turning,[turning.pos,end]);
+ const rounded=roundGuideCorners(turning,oriented);
+ assert.notEqual(rounded,oriented);
+ const markers=sampleGuidePath(rounded,1.05,5,2.75);
+ assert(markers[0].z>1.4,'start the arc in front of the avatar');
+ assert(markers.some(p=>Math.abs(p.dx)>.12&&Math.abs(p.dz)>.12),'use intermediate arc directions');
+ assert.equal(roundGuideCorners(turning,oriented,()=>false),oriented,'keep original corners when the arc is blocked');
 }
-assert.equal(turnCue(turning,[turning.pos,{x:10,z:0}],0,()=>false),null);

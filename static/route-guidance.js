@@ -69,7 +69,10 @@ export function orientGuidePath(player,path,{canWalk=lineWalkable}={}){
   travelled+=length;
  }
  if(!join){join=remaining.at(-1);index=remaining.length-1;}
- for(const lead of [1.15,.55,.25]){
+ const ahead=Math.sin(heading)*(join.x-start.x)+Math.cos(heading)*(join.z-start.z);
+ const side=Math.cos(heading)*(join.x-start.x)-Math.sin(heading)*(join.z-start.z);
+ const turning=Math.abs(Math.atan2(side,ahead))>Math.PI/5;
+ for(const lead of turning?[3.6,2.9,1.8,.55]:[1.15,.55,.25]){
   const forward={x:start.x+Math.sin(heading)*lead,z:start.z+Math.cos(heading)*lead};
   if(!canWalk(player,start,forward))continue;
   const toJoin={x:join.x-start.x,z:join.z-start.z};
@@ -85,38 +88,36 @@ export function orientGuidePath(player,path,{canWalk=lineWalkable}={}){
  }
  return remaining;
 }
-export function turnCue(player,path,heading,canWalk=lineWalkable){
- const projection=projectGuidePath(player.pos,path);
- if(!projection)return null;
- const [target]=sampleGuidePath(path,1,1,projection.along+3);
- const next=target??path.at(-1);
- const dx=next.x-player.pos.x,dz=next.z-player.pos.z;
- if(Math.hypot(dx,dz)<1)return null;
- const angle=Math.atan2(Math.sin(Math.atan2(dx,dz)-heading),Math.cos(Math.atan2(dx,dz)-heading));
- if(Math.abs(angle)<Math.PI/5)return null;
- const forwardX=Math.sin(heading),forwardZ=Math.cos(heading);
- for(const lead of [2.75,2,1.4]){
-  const point={x:player.pos.x+forwardX*lead,z:player.pos.z+forwardZ*lead};
-  if(!canWalk(player,player.pos,point))continue;
-  const surface=traceWalkHeights(player,[player.pos,point]).at(-1);
-  return {...point,y:surface.y,dx:forwardX,dz:forwardZ,turn:(Math.abs(angle)>Math.PI*.76?'return-':'turn-')+(angle>0?'right':'left')};
+// Round only corners that have room for a walkable arc.
+export function roundGuideCorners(player,path,canWalk=lineWalkable){
+ if(path.length<3)return path;
+ const anchors=[path[0]];
+ for(let i=1;i<path.length-1;i++){
+  const a=path[i-1],b=path[i],c=path[i+1];
+  const incoming=Math.atan2(b.x-a.x,b.z-a.z),outgoing=Math.atan2(c.x-b.x,c.z-b.z);
+  if(Math.cos(outgoing-incoming)<.999)anchors.push(b);
  }
- return null;
-}
-
-function drawTurnGlyph(ctx,kind,color){
- ctx.save();
- if(kind.endsWith('left')){ctx.translate(128,0);ctx.scale(-1,1);}
- ctx.strokeStyle=color;ctx.lineWidth=9;ctx.lineCap='round';ctx.lineJoin='round';
- ctx.shadowColor=color;ctx.shadowBlur=8;ctx.beginPath();ctx.moveTo(39,105);
- if(kind.startsWith('return')){
-  ctx.lineTo(39,48);ctx.bezierCurveTo(39,16,89,16,89,48);ctx.lineTo(89,91);
-  ctx.moveTo(75,77);ctx.lineTo(89,91);ctx.lineTo(103,77);
- }else{
-  ctx.lineTo(39,64);ctx.quadraticCurveTo(39,37,66,37);ctx.lineTo(97,37);
-  ctx.moveTo(83,23);ctx.lineTo(97,37);ctx.lineTo(83,51);
+ anchors.push(path.at(-1));
+ const rounded=[anchors[0]];
+ let hasArc=false;
+ for(let i=1;i<anchors.length-1;i++){
+  const a=anchors[i-1],b=anchors[i],c=anchors[i+1];
+  const incoming=distance(a,b),outgoing=distance(b,c);
+  const trim=Math.min(2.1,incoming*.46,outgoing*.46);
+  if(trim<.15){rounded.push(b);continue;}
+  const start={x:b.x+(a.x-b.x)*trim/incoming,z:b.z+(a.z-b.z)*trim/incoming};
+  const end={x:b.x+(c.x-b.x)*trim/outgoing,z:b.z+(c.z-b.z)*trim/outgoing};
+  const curve=Array.from({length:13},(_,n)=>{
+   const t=n/12,u=1-t;
+   return {x:u*u*start.x+2*u*t*b.x+t*t*end.x,z:u*u*start.z+2*u*t*b.z+t*t*end.z};
+  });
+  if(curve.every((point,n)=>canWalk(player,n?curve[n-1]:rounded.at(-1),point))&&canWalk(player,end,c)){
+   rounded.push(...curve);hasArc=true;
+  }else rounded.push(b);
  }
- ctx.stroke();ctx.restore();
+ if(!hasArc)return path;
+ rounded.push(anchors.at(-1));
+ return traceWalkHeights(player,rounded);
 }
 
 export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
@@ -128,16 +129,6 @@ export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
  const canvas=document.createElement('canvas');canvas.width=canvas.height=128;drawGuideGlyph(canvas.getContext('2d'),style,128);
  const guidePixel=Array.from(canvas.getContext('2d').getImageData?.(64,28,1,1)?.data??[]);
  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
- const turnTextures=new Map();
- function markerTexture(kind){
-  if(!kind)return texture;
-  if(!turnTextures.has(kind)){
-   const image=document.createElement('canvas');image.width=image.height=128;
-   drawTurnGlyph(image.getContext('2d'),kind,style.color);
-   const map=new T.CanvasTexture(image);map.colorSpace=T.SRGBColorSpace;turnTextures.set(kind,map);
-  }
-  return turnTextures.get(kind);
- }
  const surfaces=createSurfacePicker(scene,player,T);
  const records=[],pool=[],geometry=new T.PlaneGeometry(1.2,1.65,1,6),base=geometry.attributes.position.array.slice();
  let path=[],routeKey=null,lastZone=null,lastPos=null,disposed=false,failedAt=null,lastHeading=null;
@@ -146,7 +137,7 @@ export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
  function place(point,now){
   let mesh=pool.pop();
   if(!mesh){mesh=new T.Mesh(geometry.clone(),new T.MeshBasicMaterial({map:texture,transparent:true,opacity:.88,depthWrite:false,depthTest:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,blending:T.NormalBlending,toneMapped:false}));mesh.frustumCulled=false;mesh.raycast=()=>{};mesh.renderOrder=2;group.add(mesh);}
-  mesh.visible=true;mesh.material.opacity=.88;mesh.material.map=markerTexture(point.turn);
+  mesh.visible=true;mesh.material.opacity=.88;
   const pos=mesh.geometry.attributes.position;
   const saved={x:player.pos.x,y:player.pos.y,z:player.pos.z},rows=new Map();
   try{
@@ -187,11 +178,13 @@ export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
    // Replace the entire old route atomically in this frame; no passed-mark fade or overlapping routes.
    for(const record of records.slice())release(record);
    if(path.length){
-    const visiblePath=orientGuidePath(player,path),points=sampleGuidePath(visiblePath,1.65,35,1.1+1.65);
-    const cue=turnCue(player,path,heading);
-    if(cue)place(cue,now);
+    const oriented=orientGuidePath(player,path);
+    const visiblePath=roundGuideCorners(player,oriented);
+    const curved=visiblePath!==oriented;
+    const points=curved
+     ? [...sampleGuidePath(visiblePath,1.05,5,2.75),...sampleGuidePath(visiblePath,1.65,30,8.0)]
+     : sampleGuidePath(visiblePath,1.65,35,2.75);
     for(const point of points){
-     if(cue&&(point.along<4.4||distance(point,cue)<1.4))continue;
      const dx=player.pos.x-point.x,dz=player.pos.z-point.z;
      // Keep the painted chevrons clear of the avatar, including on a return bend.
      const forwardGap=Math.max(0,Math.abs(dx*point.dx+dz*point.dz)-.37);
@@ -211,5 +204,5 @@ export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
  const originalUpdate=player.update;
  const wrappedUpdate=typeof originalUpdate==='function'?function(dt,now){const result=originalUpdate.call(this,dt,now);update(world.getState?.()??{},now);return result;}:null;
  if(wrappedUpdate)player.update=wrappedUpdate;
- return {update,dispose(){if(disposed)return;disposed=true;if(player.update===wrappedUpdate)player.update=originalUpdate;for(const mesh of group.children){mesh.geometry.dispose();mesh.material.dispose();}geometry.dispose();texture.dispose();for(const map of turnTextures.values())map.dispose();surfaces.dispose();records.length=pool.length=0;group.removeFromParent();},get markerCount(){return records.length;}};
+ return {update,dispose(){if(disposed)return;disposed=true;if(player.update===wrappedUpdate)player.update=originalUpdate;for(const mesh of group.children){mesh.geometry.dispose();mesh.material.dispose();}geometry.dispose();texture.dispose();surfaces.dispose();records.length=pool.length=0;group.removeFromParent();},get markerCount(){return records.length;}};
 }
