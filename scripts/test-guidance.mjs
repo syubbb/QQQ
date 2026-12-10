@@ -19,7 +19,7 @@ const world={scene,player,automaticRoute:()=>goal};
 const guide=createRouteGuidance(world,T,{});guide.update({zone:'outside'},0);
 assert(guide.markerCount>0);assert.equal(player.autoWalk,undefined,'guide must not start automatic walking');
 const group=scene.getObjectByName('floor-route-guidance'),first=group.children[0];
-assert(Math.abs(first.geometry.boundingSphere.center.z-1.1)<1e-5,'first arrow starts roughly one body width ahead');
+assert(Math.abs(first.geometry.boundingSphere.center.z-2.75)<1e-5,'first visible arrow starts at the former second marker');
 for(const mesh of group.children){const positions=mesh.geometry.attributes.position;for(let i=0;i<positions.count;i++)assert(Math.abs(positions.getY(i)-.065)<1e-5);}
 guide.update({zone:'outside'},3000);assert(first.visible,'stationary route must remain visible without timed fade');assert.equal(first.material.opacity,.88);assert.equal(first.material.blending,T.NormalBlending,'mint must retain color on bright floors');
 player.heading=Math.PI/2;guide.update({zone:'outside'},3001);

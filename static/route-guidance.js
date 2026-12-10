@@ -141,7 +141,7 @@ export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
    // Replace the entire old route atomically in this frame; no passed-mark fade or overlapping routes.
    for(const record of records.slice())release(record);
    if(path.length){
-    const visiblePath=orientGuidePath(player,path),points=sampleGuidePath(visiblePath,1.65,36,1.1);
+    const visiblePath=orientGuidePath(player,path),points=sampleGuidePath(visiblePath,1.65,35,1.1+1.65);
     for(const point of points){
      const dx=player.pos.x-point.x,dz=player.pos.z-point.z;
      // Keep the painted chevrons clear of the avatar, including on a return bend.
