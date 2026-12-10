@@ -1,0 +1,1 @@
+var t=1.109433962264151;function h(r,o,e=0,n=0){return{cx:836+(r-836)*t+e,feet:804+(o-804)*t+n}}function O(r,o,e=0,n=0){r.drawImage(o,836*(1-t)+e,804*(1-t)+n,o.width*t,o.height*t)}export{h as a,O as b};

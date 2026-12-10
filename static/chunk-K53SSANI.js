@@ -1,0 +1,1 @@
+import{a as e}from"./chunk-FUC3J63W.js";var c=Object.freeze({header:"2027  ATEEZ  WORLD TOUR",title:"ZERO TO ALL",portraitTitle:["ZERO","TO ALL"],subtitle:"IN INCHEON",period:"2027.01.22 \u2014 01.24",venue:"NAVER ARENA at INSPIRE",colors:{ink:"#14090b",ivory:"#fbf0df",accent:"#edc695"}}),E=(t,r,n,i,o)=>e(t,r,n,i,o,c);export{E as a};

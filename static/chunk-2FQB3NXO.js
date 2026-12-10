@@ -1,0 +1,1 @@
+function d(t){let e=t.width/2,o=.18,c=[-1,1].map((h,n)=>{let s=h*((t.width+e)/2+o);return{...t,x:t.x+Math.cos(t.angle)*s,z:t.z-Math.sin(t.angle)*s,width:e,stageMounted:!1,atlasHalf:n}});return[t,...c]}export{d as a};

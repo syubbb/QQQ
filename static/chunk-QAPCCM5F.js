@@ -1,0 +1,1 @@
+var o={artist:"XIA",name:"\uAE40\uC900\uC218",title:"2026 XIA Musical Concert with Orchestra Vol.9",subtitle:"with Orchestra Vol.9",period:"2026.12.18 \u2014 12.20",venue:"TICKETLINK LIVE ARENA",boothId:"xiaPhotoBooth",boothTitle:"\uCF54\uCF54\uB11B \uB450\uCEF7"};export{o as a};

@@ -1,0 +1,1 @@
+var t=Object.freeze({stage:"#386773",active:"#a9b8bf",inactive:"#e0e5e5",selected:"#507480",text:"#324c59",seat:"#668496",selectedSeat:"#285561",accessible:"#377c79",restricted:"#555f62",restrictedSeat:"#4d7076",restrictedArea:"#527577",standing:"#cedddd",standingOutline:"#557d83",standingMarker:"#416c74",divider:"#d0d8d8",outline:"#f5f6f4"});export{t as a};

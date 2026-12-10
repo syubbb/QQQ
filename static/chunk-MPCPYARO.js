@@ -1,0 +1,1 @@
+import{a as n,d as c}from"./chunk-XGGDPEPZ.js";var p=new WeakMap;function y(e,o){if(!n(e)||!o)return e;let r=p.get(e);if(r||(r=new Map,p.set(e,r)),r.has(o))return r.get(o);let t={...e,items:e.items.map(f=>f.category==="today"&&c(f.venue,o)&&(!e.todayPerformance.performanceId||e.todayPerformance.performanceId===f.id)?{...f,dayStatus:"none"}:f)};return r.set(o,t),t}export{y as a};
