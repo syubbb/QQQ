@@ -1,4 +1,4 @@
-import{traceWalkHeights,createSurfacePicker}from"./walk-surfaces.js?v=facing-route-20261210";
+import{traceWalkHeights,createSurfacePicker}from"./walk-surfaces.js?v=visible-route-20261210";
 import {i as lineWalkable,j as detour} from './chunk-OGGOFZYC.js?v=guide-path-20261210';
 export const GUIDE_STYLES = [{id:'mint',name:'薄荷雙箭頭',color:'#82ffcf'}];
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -95,7 +95,7 @@ export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
  function reset(){for(const record of records.slice())release(record);path=[];routeKey=null;lastPos=null;failedAt=null;lastHeading=null;}
  function place(point,now){
   let mesh=pool.pop();
-  if(!mesh){mesh=new T.Mesh(geometry.clone(),new T.MeshBasicMaterial({map:texture,transparent:true,opacity:.88,depthWrite:false,depthTest:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,blending:T.AdditiveBlending}));mesh.raycast=()=>{};mesh.renderOrder=2;group.add(mesh);}
+  if(!mesh){mesh=new T.Mesh(geometry.clone(),new T.MeshBasicMaterial({map:texture,transparent:true,opacity:.88,depthWrite:false,depthTest:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,blending:T.NormalBlending}));mesh.raycast=()=>{};mesh.renderOrder=2;group.add(mesh);}
   mesh.visible=true;mesh.material.opacity=.88;
   const pos=mesh.geometry.attributes.position;
   const saved={x:player.pos.x,y:player.pos.y,z:player.pos.z},rows=new Map();

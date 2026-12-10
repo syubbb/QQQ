@@ -14,7 +14,8 @@ const player={model,canvas,camera,pos:new T.Vector3(0,0,4),ground:()=>0,free:()=
 // A merged building mesh has a tall bounding box but still contains a valid tread.
 const merged=new T.BufferGeometry();merged.setAttribute('position',new T.Float32BufferAttribute([4,2,3,4,2,5,6,2,5,4,2,3,6,2,5,6,2,3,4,2,3,4,8,3,6,8,3],3));
 scene.add(new T.Mesh(merged,new T.MeshBasicMaterial()));
-const surfaces=createSurfacePicker(scene,player,T);assert(Math.abs(surfaces.height(5,4,2.12)-2)<1e-6);assert(Math.abs(surfaces.height(7,0,4)-4)<1e-6);assert(Math.abs(surfaces.height(7,0,0))<1e-6);surfaces.dispose();
+const raised=new T.Mesh(new T.BoxGeometry(2,.16,2),new T.MeshBasicMaterial());raised.position.set(3,.08,0);scene.add(raised);
+const surfaces=createSurfacePicker(scene,player,T);assert(Math.abs(surfaces.height(3,0,0)-.16)<1e-6,"overlapping road/sidewalk must use the visible top surface");assert(Math.abs(surfaces.height(5,4,2.12)-2)<1e-6);assert(Math.abs(surfaces.height(7,0,4)-4)<1e-6);assert(Math.abs(surfaces.height(7,0,0))<1e-6);surfaces.dispose();
 let starts=0;const original=player.update;
 const click=installClickWalking({scene,player,getState:()=>({zone:'outside'})},T,{onStart(){starts++;}});
 function up(button=0,moved=false,type='mouse'){

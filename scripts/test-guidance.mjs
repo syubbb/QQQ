@@ -20,7 +20,7 @@ const guide=createRouteGuidance(world,T,{});guide.update({zone:'outside'},0);
 assert(guide.markerCount>0);assert.equal(player.autoWalk,undefined,'guide must not start automatic walking');
 const group=scene.getObjectByName('floor-route-guidance'),first=group.children[0];
 for(const mesh of group.children){const positions=mesh.geometry.attributes.position;for(let i=0;i<positions.count;i++)assert(Math.abs(positions.getY(i)-.065)<1e-5);}
-guide.update({zone:'outside'},3000);assert(first.visible,'stationary route must remain visible without timed fade');assert.equal(first.material.opacity,.88);
+guide.update({zone:'outside'},3000);assert(first.visible,'stationary route must remain visible without timed fade');assert.equal(first.material.opacity,.88);assert.equal(first.material.blending,T.NormalBlending,'mint must retain color on bright floors');
 player.heading=Math.PI/2;guide.update({zone:'outside'},3001);
 const facing=sampleGuidePath(orientGuidePath(player,[{x:0,y:0,z:0},{x:0,y:0,z:20}]),1.65,36,.35);
 assert(facing[0].dx>.99 && Math.abs(facing[0].dz)<.01,'first arrow must follow avatar facing from its feet');

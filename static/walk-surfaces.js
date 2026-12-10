@@ -45,14 +45,14 @@ export function createSurfacePicker(scene,player,T){
  function up(hit){return hit.face&&normal.copy(hit.face.normal).applyMatrix3(matrix.getNormalMatrix(hit.object.matrixWorld)).normalize().y>.72;}
  function height(x,z,expected){
   const key=[x.toFixed(2),z.toFixed(2),expected.toFixed(2)].join(':');if(cache.has(key))return cache.get(key);
-  let chosen=expected,gap=.36;
+  let chosen=null;
   for(const t of [...cells.get(cell(x,z))??[],...wide]){
    const den=(t.bz-t.cz)*(t.ax-t.cx)+(t.cx-t.bx)*(t.az-t.cz);if(Math.abs(den)<1e-10)continue;
    const u=((t.bz-t.cz)*(x-t.cx)+(t.cx-t.bx)*(z-t.cz))/den,v=((t.cz-t.az)*(x-t.cx)+(t.ax-t.cx)*(z-t.cz))/den;
    if(u<-.0001||v<-.0001||u+v>1.0001)continue;
-   const y=u*t.ay+v*t.by+(1-u-v)*t.cy,d=Math.abs(y-expected);if(d<gap){gap=d;chosen=y;}
+   const y=u*t.ay+v*t.by+(1-u-v)*t.cy;if(Math.abs(y-expected)<.36&&(chosen===null||y>chosen))chosen=y;
   }
-  cache.set(key,chosen);if(cache.size>4096)cache.delete(cache.keys().next().value);return chosen;
+  chosen??=expected;cache.set(key,chosen);if(cache.size>4096)cache.delete(cache.keys().next().value);return chosen;
  }
  function pick(x,y,canvas){
   const rect=canvas.getBoundingClientRect();ray.near=0;ray.far=160;ray.setFromCamera(new T.Vector2((x-rect.left)/rect.width*2-1,-(y-rect.top)/rect.height*2+1),player.camera);
