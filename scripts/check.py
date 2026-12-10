@@ -35,4 +35,4 @@ assert 'new URL("./",location.href)' in app
 assert '"./data/performances-"' in (root/'static/chunk-AR6YI33U.js').read_text()
 assert 'cloudflareinsights' not in (root/'index.html').read_text()
 print(f'PASS: {len(manifest["files"])} SHA-256 hashes, {refs} local references, {len(models)} self-contained GLB models.')
-print('3D rendering and mobile interaction remain UNVERIFIED: cloud browser WebGL disabled; user accepted this limitation.')
+print('Static checks do not verify 3D rendering or mobile interaction; separate browser/device verification is required.')

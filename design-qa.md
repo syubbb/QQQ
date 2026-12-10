@@ -40,3 +40,10 @@ final result: blocked
 - Personal footer links and welcome social handle removed; empty hidden entryFooter retained because the existing application references its ID. Source provenance remains in README.
 - Home version selector preserves venue/language when switching independent builds.
 - Realism redesign is pending visual direction selection. No claim that models have already been rebuilt or verified.
+
+## Personal geometry and input safety
+
+- Personal build now modifies real box/cylinder/sphere geometries while preserving axis-aligned bounds, seat placement and collision data. Dynamic avatar body/head proportions are adjusted once per model, keeping the neck joint anchored.
+- Unit tests cover finite normals, unchanged mesh bounds under non-uniform scale, scaling idempotence, contextmenu prevention, secondary-button rejection, pointer-identity-safe joystick release, and blur/pagehide/visibility/touchcancel/Escape cancellation of movement and auto routing.
+- A source-scene screenshot confirmed the original large-head avatar and basic architectural geometry. The earlier render environment limitation has lifted in the connected browser, so post-deployment scene verification will be attempted.
+- This first pass is NOT a per-venue photographic reconstruction and does not claim parity with the generated concept target. Full target visual QA remains blocked/pending until accurate venue-specific modeling and comparisons are complete.
