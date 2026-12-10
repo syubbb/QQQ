@@ -4,7 +4,10 @@ final result: blocked
 
 - Static references: 1,695 local references checked, no missing files.
 - GLB files: 11 files checked for valid headers/lengths and self-contained image/buffer resources.
-- Integrity: source and packaged SHA-256 hashes are pinned in mirror-manifest.json.
+- Integrity: 406 source/packaged SHA-256 hashes are pinned in mirror-manifest.json and checked.
+- JavaScript: 268 module syntax checks passed with node --check.
+- ZIP: CRC validation passed; 416 files included; no git credentials or .git metadata included.
+- Recovery: all 3 modified JS files reconstructed exactly from original bytes in the patch check.
 - GitHub Pages compatibility: relative asset paths, /QQQ/ share URLs and schedule data path; original analytics removed; multiplayer and online voting disabled.
 - Source visual inspection: original venue selector observed in cloud browser. Original 3D failed because WebGL context creation is disabled by the browser environment.
 - Local browser preview: routing unavailable in this environment. This does not imply visual verification succeeded.
