@@ -17,8 +17,8 @@
     },
     "index.html": {
       "sourceSha256": "77f92371f1414ebb6085aa69fd81419f85c3fa00bcae3b52faf85dce163dcd8c",
-      "packagedSha256": "3085003ba247bc6b54628d3287df96dc0b49ff4da7bef89b2d2cd532460b5fb5",
-      "bytes": 29042
+      "packagedSha256": "6a138e34778f7665e3e61c9f654c2162ded71209d766bc488d72a6ec22334bcc",
+      "bytes": 29044
     },
     "static/Paperlogy-400-extra-00-ASOXD54Q.woff2": {
       "sourceSha256": "2341c2462c52c87f8a3f3feaa01f5a45317a26f9b206ee432f02ec85d16192b8",
@@ -307,8 +307,8 @@
     },
     "static/app-IJN4JDBK.js": {
       "sourceSha256": "a5c0cdd3a67d23d0aa8f8d8894b9810cdadbe338ff129e5fe209083ed476c5b2",
-      "packagedSha256": "483d921e0949912c2c52069fc4e327afe860f02aba287130fe54f8871789b6e1",
-      "bytes": 81549
+      "packagedSha256": "c3fa932c9695a0b3ebeb0f59c0f918298d3ee22bd160f5c8a19185ffa618e2aa",
+      "bytes": 81818
     },
     "static/ateez-bad-models-TUY3NPNB.glb": {
       "sourceSha256": "a423c50d8ac8243150231a8363115af315aafb2ac322cbb34754412f2ddff9b9",
@@ -2062,14 +2062,26 @@
     "static/route-guidance.js": {
       "sourceSha256": null,
       "localOnly": true,
-      "packagedSha256": "12d0fd4e109f37a64a69e2272b8cb672b2df64d34bf29a8d75ec93404e54ac7c",
-      "bytes": 7362
+      "packagedSha256": "736bbda5d62467749924d51e626675e7e235be5cecc8aa3e8c7993728c928c2c",
+      "bytes": 8070
     },
     "static/fast-start.js": {
       "sourceSha256": null,
       "localOnly": true,
       "packagedSha256": "76f815858b8b498553db38b499284ba564daa09074b507102bd4f84990dafce7",
       "bytes": 770
+    },
+    "static/walk-surfaces.js": {
+      "sourceSha256": null,
+      "localOnly": true,
+      "packagedSha256": "d4fdaefa85f5f3eb738ca3d88acbd1caea744afbff5708bdc0c0455701ce0212",
+      "bytes": 2629
+    },
+    "static/click-walking.js": {
+      "sourceSha256": null,
+      "localOnly": true,
+      "packagedSha256": "da5c1673d520ad3f12e49e30f2d672f1d0b8e40748bd66992682854343a959f7",
+      "bytes": 2196
     }
   }
 }

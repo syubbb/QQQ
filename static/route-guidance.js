@@ -1,3 +1,4 @@
+import{traceWalkHeights,createSurfacePicker}from"./walk-surfaces.js";
 import {i as lineWalkable,j as detour} from './chunk-OGGOFZYC.js?v=guide-path-20261210';
 export const GUIDE_STYLES = [{id:'mint',name:'薄荷雙箭頭',color:'#82ffcf'}];
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -27,7 +28,7 @@ export function sampleGuidePath(points,spacing=1.8,max=40,offset=1.1) {
  for(let i=1;i<points.length && result.length<max;i++){
   const a=points[i-1],b=points[i],length=distance(a,b);if(length<1e-6)continue;
   const dx=(b.x-a.x)/length,dz=(b.z-a.z)/length;
-  for(;remaining<=length && result.length<max;remaining+=spacing)result.push({x:a.x+dx*remaining,z:a.z+dz*remaining,dx,dz,along:along+remaining});
+  for(;remaining<=length && result.length<max;remaining+=spacing)result.push({x:a.x+dx*remaining,z:a.z+dz*remaining,dx,dz,y:Number.isFinite(a.y)&&Number.isFinite(b.y)?a.y+(b.y-a.y)*remaining/length:undefined,along:along+remaining});
   remaining-=length;along+=length;
  }
  return result;
@@ -54,6 +55,7 @@ export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
  const player=world.player,group=new T.Group();group.name='floor-route-guidance';scene.add(group);
  const canvas=document.createElement('canvas');canvas.width=canvas.height=128;drawGuideGlyph(canvas.getContext('2d'),GUIDE_STYLES[0],128);
  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
+ const surfaces=createSurfacePicker(scene,player,T);
  const records=[],pool=[],geometry=new T.PlaneGeometry(.72,1.28,1,4),base=geometry.attributes.position.array.slice();
  let path=[],routeKey=null,lastZone=null,lastPos=null,disposed=false,generation=0,failedAt=null;
  function release(record){record.mesh.visible=false;pool.push(record.mesh);records.splice(records.indexOf(record),1);}
@@ -63,23 +65,34 @@ export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
   if(!mesh){mesh=new T.Mesh(geometry.clone(),new T.MeshBasicMaterial({map:texture,transparent:true,opacity:.88,depthWrite:false,depthTest:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,blending:T.AdditiveBlending}));mesh.raycast=()=>{};mesh.renderOrder=2;group.add(mesh);}
   mesh.visible=true;mesh.material.opacity=.88;
   const pos=mesh.geometry.attributes.position;
-  for(let i=0;i<pos.count;i++){const x=point.x-point.dz*base[i*3]+point.dx*base[i*3+1],z=point.z+point.dx*base[i*3]+point.dz*base[i*3+1];pos.setXYZ(i,x,player.ground(x,z)+.045,z);}
+  const saved={x:player.pos.x,y:player.pos.y,z:player.pos.z},rows=new Map();
+  try{
+   for(let i=0;i<pos.count;i++){
+    const forward=base[i*3+1];let y=rows.get(forward);
+    if(y===undefined){
+     player.pos.set(point.x,point.y??saved.y,point.z);
+     const cx=point.x+point.dx*forward,cz=point.z+point.dz*forward;
+     y=surfaces.height(cx,cz,player.ground(cx,cz))+.045;rows.set(forward,y);
+    }
+    pos.setXYZ(i,point.x-point.dz*base[i*3]+point.dx*forward,y,point.z+point.dx*base[i*3]+point.dz*forward);
+   }
+  }finally{player.pos.set(saved.x,saved.y,saved.z);}
   pos.needsUpdate=true;mesh.geometry.computeBoundingSphere();
   records.push({...point,mesh,generation,retired:null,passed:null});
  }
  function update(state={},now=performance.now()){
   if(disposed)return;
-  group.visible=player.active&&!player.seated&&!player.photoMode&&!state.journey;
+  group.visible=player.active&&!player.seated&&!player.photoMode&&!state.journey&&['outside','outsideUpper'].includes(state.zone);
   if(!group.visible){if(path.length)reset();return;}
   const zone=[state.zone,state.stationExit,state.hallLevel,state.foyerFloor].join(':');
-  if(zone!==lastZone){reset();lastZone=zone;}
+  if(zone!==lastZone){reset();lastZone=zone;surfaces.refresh();}
   const moved=!lastPos||distance(player.pos,lastPos)>.02;
   const route=world.automaticRoute(state);
   const key=route&&!route.done&&!route.wait?`${route.key??''}:${route.x}:${route.z}:${route.action??''}`:null;
   let projection=projectGuidePath(player.pos,path),replanned=false;
   const exhausted=path.length>1&&distance(player.pos,path.at(-1))<2&&route&&distance(path.at(-1),route)>1;
   if(key!==routeKey || exhausted || (key && ((!projection && (!failedAt||distance(player.pos,failedAt)>.35)) || projection?.distance>.55 || (moved && projection?.distance>.18 && !lineWalkable(player,player.pos,projection.point))))){
-   routeKey=key;path=key?planGuidePath(player,route):[];projection=projectGuidePath(player.pos,path);generation++;replanned=true;failedAt=path.length?null:{x:player.pos.x,z:player.pos.z};
+   routeKey=key;path=key?traceWalkHeights(player,planGuidePath(player,route)):[];projection=projectGuidePath(player.pos,path);generation++;replanned=true;failedAt=path.length?null:{x:player.pos.x,z:player.pos.z};
    for(const record of records)if(record.retired===null)record.retired=now;
    onStatus({available:path.length>1,waiting:!!route?.wait,done:!!route?.done});
   }
@@ -104,5 +117,5 @@ export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
  const originalUpdate=player.update;
  const wrappedUpdate=typeof originalUpdate==='function'?function(dt,now){const result=originalUpdate.call(this,dt,now);update(world.getState?.()??{},now);return result;}:null;
  if(wrappedUpdate)player.update=wrappedUpdate;
- return {update,dispose(){if(disposed)return;disposed=true;if(player.update===wrappedUpdate)player.update=originalUpdate;for(const mesh of group.children){mesh.geometry.dispose();mesh.material.dispose();}geometry.dispose();texture.dispose();records.length=pool.length=0;group.removeFromParent();},get markerCount(){return records.length;}};
+ return {update,dispose(){if(disposed)return;disposed=true;if(player.update===wrappedUpdate)player.update=originalUpdate;for(const mesh of group.children){mesh.geometry.dispose();mesh.material.dispose();}geometry.dispose();texture.dispose();surfaces.dispose();records.length=pool.length=0;group.removeFromParent();},get markerCount(){return records.length;}};
 }

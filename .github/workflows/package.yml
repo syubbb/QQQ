@@ -35,6 +35,8 @@ jobs:
         run: node scripts/test-guidance.mjs
       - name: Test static asset caching boundaries
         run: node scripts/test-cache.mjs
+      - name: Test click walking and stair surface selection
+        run: node scripts/test-click-surfaces.mjs
       - name: Create downloadable ZIP
         run: python3 scripts/package.py
       - name: Save complete package to the repository

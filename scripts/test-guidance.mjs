@@ -28,7 +28,8 @@ player.pos.set(5,0,4);guide.update({zone:'outside'},2500);assert(group.children.
 const previous=group.children.filter(m=>m.visible).map(m=>m.geometry.attributes.position.getX(0));
 player.pos.set(-5,0,4);guide.update({zone:'outside'},2501);
 assert(group.children.some(mesh=>mesh.visible&&mesh.geometry.attributes.position.getX(0)<-2));
-guide.update({zone:'hall'},2800);assert.equal(group.visible,true);assert(guide.markerCount<=80);
+guide.update({zone:'lobby'},2800);assert.equal(group.visible,false);
+guide.update({zone:'hall'},2801);assert.equal(group.visible,false);assert(guide.markerCount<=80);
 player.seated=true;guide.update({zone:'hall'},2900);assert.equal(group.visible,false);
 guide.dispose();assert.equal(group.parent,null);assert.equal(guide.markerCount,0);
 console.log('PASS: collision-aware detours, no teleport/autowalk, wrong-turn replanning, walk-over fade, terrain placement, single mint style, same-update rerouting, immediate opacity, exact 600ms fade, visibility and resource cleanup.');
