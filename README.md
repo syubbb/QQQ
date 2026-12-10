@@ -35,3 +35,5 @@ ZIP：https://syubbb.github.io/QQQ/downloads/stage-on-package.zip
 測試：`node scripts/test-movement.mjs`、`python3 scripts/check.py`。已可使用連線瀏覽器檢查 WebGL；手機觸控仍須分別驗證。
 
 依使用者指定移除首頁整塊底部說明、Instagram、聯絡資訊與隱私權入口。
+
+演出角色／演員翻譯沿用原站 castRole、castName 分類與原語系字典，切換語言及新載入演出資料皆保留分類。回歸檢查：`node scripts/test-translations.mjs`。

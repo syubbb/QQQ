@@ -9,22 +9,27 @@ export function createTranslator(initial, language = 'ko') {
   let active = initial;
   let activeLanguage = language;
   const originals = new Map();
-  const translate = value => {
-    const result = zoomTranslations[activeLanguage]?.[value] ?? active(value);
-    if (typeof value === 'string' && typeof result === 'string' && result !== value) originals.set(result, value);
+  const translate = (value, context) => {
+    const result = zoomTranslations[activeLanguage]?.[value] ?? active(value, context);
+    if (typeof value === 'string' && typeof result === 'string' && (result !== value || context)) originals.set(result, {value, context});
     return result;
   };
   return {
     translate,
     set(next, language = activeLanguage) { active = next; activeLanguage = language; },
-    original(value) {
+    describe(value) {
       const visited = new Set();
+      let context;
       while (originals.has(value) && !visited.has(value)) {
         visited.add(value);
-        value = originals.get(value);
+        const entry = originals.get(value);
+        context ??= entry.context;
+        value = entry.value;
       }
-      return value;
-    }
+      return {value, context};
+    },
+    original(value) { return this.describe(value).value; }
+
   };
 }
 
@@ -37,8 +42,8 @@ export function observeTranslations(root, translator) {
     if (node.nodeType === 3) {
       if (node.parentElement?.closest(skip)) return;
       const previous = texts.get(node);
-      const source = previous?.rendered === node.nodeValue ? previous.source : translator.original(node.nodeValue);
-      const rendered = translator.translate(source);
+      const source = previous?.rendered === node.nodeValue ? previous.source : translator.describe(node.nodeValue);
+      const rendered = translator.translate(source.value, source.context);
       if (node.nodeValue !== rendered) node.nodeValue = rendered;
       texts.set(node, {source, rendered});
       return;
@@ -50,8 +55,8 @@ export function observeTranslations(root, translator) {
       if (!node.hasAttribute(name)) continue;
       const value = node.getAttribute(name);
       const previous = saved.get(name);
-      const source = previous?.rendered === value ? previous.source : translator.original(value);
-      const rendered = translator.translate(source);
+      const source = previous?.rendered === value ? previous.source : translator.describe(value);
+      const rendered = translator.translate(source.value, source.context);
       if (value !== rendered) node.setAttribute(name, rendered);
       saved.set(name, {source, rendered});
     }
