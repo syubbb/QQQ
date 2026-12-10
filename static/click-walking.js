@@ -1,5 +1,5 @@
-import {planGuidePath} from './route-guidance.js?v=click-input-20261210';
-import {createSurfacePicker,traceWalkHeights} from './walk-surfaces.js?v=click-input-20261210';
+import {planGuidePath} from './route-guidance.js?v=stair-click-20261210';
+import {createSurfacePicker,traceWalkHeights} from './walk-surfaces.js?v=stair-click-20261210';
 export function installClickWalking(world,T,{onStart=()=>{}}={}){
  const player=world.player,canvas=player.canvas;let scene=world.scene??player.model;while(scene?.parent)scene=scene.parent;
  const surfaces=createSurfacePicker(scene,player,T);let zone=null,walk=null,press=null;
@@ -14,7 +14,7 @@ export function installClickWalking(world,T,{onStart=()=>{}}={}){
   event.preventDefault();event.stopImmediatePropagation();player.drag=null;player.pinch=null;onStart();player.autoWalk?.cancel?.();
   const hit=surfaces.pick(event.clientX,event.clientY,canvas);if(!hit){if(canvas.dataset)canvas.dataset.clickWalking="no-surface";return;}
   const path=planGuidePath(player,hit);if(path.length<2||Math.hypot(path.at(-1).x-hit.x,path.at(-1).z-hit.z)>.3){if(canvas.dataset)canvas.dataset.clickWalking="blocked";return;}
-  const terrain=traceWalkHeights(player,path);if(!terrain.length||Math.abs(terrain.at(-1).y-hit.y)>.45){if(canvas.dataset)canvas.dataset.clickWalking="different-floor";return;}
+  const terrain=traceWalkHeights(player,path);if(!terrain.length||hit.normalY>.72&&Math.abs(terrain.at(-1).y-hit.y)>.75){if(canvas.dataset)canvas.dataset.clickWalking="different-floor:"+terrain.at(-1).y.toFixed(2)+":"+hit.y.toFixed(2);return;}
   player.clear();let index=1;
   walk={target:path[index],speedMultiplier:1,cancel,advance(){
    if(player.autoWalk!==walk){walk=null;return;}

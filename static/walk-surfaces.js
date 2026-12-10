@@ -56,7 +56,7 @@ export function createSurfacePicker(scene,player,T){
  }
  function pick(x,y,canvas){
   const rect=canvas.getBoundingClientRect();ray.near=0;ray.far=160;ray.setFromCamera(new T.Vector2((x-rect.left)/rect.width*2-1,-(y-rect.top)/rect.height*2+1),player.camera);
-  return ray.intersectObjects(floors,false).find(up)?.point.clone()??null;
+  for(const hit of ray.intersectObjects(floors,false)){if(!hit.face)continue;const normalY=normal.copy(hit.face.normal).applyMatrix3(matrix.getNormalMatrix(hit.object.matrixWorld)).normalize().y;if(normalY<-.15)continue;return Object.assign(hit.point.clone(),{normalY});}return null;
  }
  refresh();return {refresh,height,pick,dispose(){floors=[];cache.clear();cells.clear();wide.length=0;}};
 }
