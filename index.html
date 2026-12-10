@@ -25,15 +25,14 @@
  <link rel="modulepreload" href="./static/chunk-KNOZVCZ4.js" data-tour-bootstrap>
  <link rel="modulepreload" href="./static/chunk-FCZVD3K2.js" data-tour-bootstrap>
  <link rel="modulepreload" href="./static/chunk-TVJCFIUJ.js" data-tour-bootstrap>
-<script type="importmap">{"imports":{"./static/chunk-GCVNO3UR.js":"./static/chunk-GCVNO3UR.js?v=walk-restore-20261210"}}</script>
+<script type="importmap">{"imports":{"./static/chunk-GCVNO3UR.js":"./static/chunk-GCVNO3UR.js?v=right-drag-20261210"}}</script>
 </head>
-<body class="has-entry-footer">
+<body>
  <section id="tourWelcome" class="tour-welcome" hidden aria-label="공연장 투어 시작 화면">
   <div class="welcome-content">
    <div class="welcome-art" aria-hidden="true"><span class="welcome-halo"></span><span class="welcome-sprite"></span><span class="welcome-spark welcome-spark-one">✦</span><span class="welcome-spark welcome-spark-two">✦</span></div>
    <div class="welcome-copy"><span class="welcome-rule" aria-hidden="true"></span><h2 id="welcomeTitle">공연장 투어</h2><p id="welcomeCaption">공연장으로 가는 작은 설렘</p></div>
   </div>
-  <p class="welcome-handle" translate="no">@stage_on.tour</p>
   <button id="welcomeSkip" class="welcome-skip" type="button">바로 둘러보기 <span aria-hidden="true">→</span></button>
  </section>
  <script src="./static/welcome-90c8a0d8f12ff11a.js"></script>
@@ -71,7 +70,7 @@
    <section id="inspireConcertPicker" hidden aria-label="공연 선택"><h3>공연 선택</h3><div id="inspireConcertChoices" class="inspire-concert-choices"></div></section>
    <button id="enter" class="primary" disabled>입장하기 <span aria-hidden="true">→</span></button>
   </aside></section>
-  <footer id="entryFooter" class="entry-footer"><p>개인이 제작한 비공식 가상 체험 서비스입니다.</p><nav aria-label="서비스 안내"><a href="https://www.instagram.com/stage_on.tour/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg><span translate="no">@stage_on.tour</span></a><a href="mailto:pani7071@gmail.com"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><span>문의</span></a><button data-open="privacy"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6Z"/><path d="m9 12 2 2 4-5"/></svg><span>개인정보 안내</span></button></nav></footer>
+  <footer id="entryFooter" class="entry-footer" hidden></footer>
  </div>
  <div id="game" hidden>
   <div class="game-top">
@@ -110,7 +109,7 @@
   <div class="live-room-actions"><button id="newLiveRoom" type="button">새 공간 만들기</button><button id="refreshLiveRooms" type="button">새로고침</button><button id="copyLiveRoom" type="button">친구 초대<br>링크 복사</button></div>
   <input id="liveRoomLink" type="url" aria-label="친구 초대 링크" readonly hidden>
  </dialog>
- <dialog id="about"><div class="dialog-head"><h2>공간 안내</h2><button class="close" aria-label="닫기">×</button></div><p>온라인 가상 체험 공간이라 실제 내부 구조와는 차이가 있습니다.</p><div class="dialog-foot"><button class="text-button" data-open="privacy">개인정보 안내</button></div></dialog>
+ <dialog id="about"><div class="dialog-head"><h2>공간 안내</h2><button class="close" aria-label="닫기">×</button></div><p>온라인 가상 체험 공간이라 실제 내부 구조와는 차이가 있습니다.</p></dialog>
 
  <dialog id="privacy" aria-labelledby="privacyTitle"><div class="dialog-head"><h2 id="privacyTitle">개인정보 안내</h2><button class="close" aria-label="닫기">×</button></div><div class="privacy-copy"><p>공연장 투어는 회원가입 없이 이용할 수 있으며, 이름·전화번호·이메일을 입력받지 않습니다.</p><h3>브라우저에 저장되는 정보</h3><p>캐릭터 종류·의상·헤어·색상·소품 설정, 입력한 닉네임과 공연정보 캐시를 이용자의 브라우저에 저장합니다. 캐릭터 설정과 닉네임은 다음 방문에도 유지되며, 공연정보는 날짜에 따라 갱신됩니다. 브라우저 설정에서 이 사이트의 데이터를 삭제하면 지울 수 있습니다.</p><p id="soloPrivacy">캐릭터의 위치와 이동 내역은 운영자에게 전송하지 않습니다.</p><p id="livePrivacy" hidden>함께 둘러보기에서는 닉네임, 캐릭터 모습, 현재 위치와 방향을 연결 중에만 처리하고, 같은 공간의 가까운 방문자에게 표시합니다. 접속이 끝나면 해당 상태는 연결과 함께 사라집니다.</p><h3>사진 찍기</h3><p>사진은 이용자의 브라우저에서만 만들며, 화면에 보이는 캐릭터와 닉네임이 함께 담길 수 있습니다. 미리보기는 창을 닫으면 지워집니다. 저장하거나 공유한 사진은 이용자가 선택한 기기나 앱에 남습니다.</p><h3>사이트 접속 정보</h3><p>사이트 제공과 보안을 위해 Cloudflare를 사용합니다. 이 과정에서 IP 주소 등 접속·통신 정보가 처리될 수 있으며, 해외에서 처리될 수 있습니다. 구체적인 처리 조건은 Cloudflare의 공식 정책을 참고해 주세요.</p><a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare 개인정보 정책 ↗</a><h3>방문 통계</h3><p>공개 사이트에서는 Cloudflare Web Analytics를 사용해 방문 횟수, 페이지 조회수, 로딩 속도를 확인합니다. 방문 집계용 쿠키는 사용하지 않습니다.</p><h3>문의 및 개인정보 관련 요청</h3><p>문의 시 보내주신 이메일 주소·계정정보·문의 내용은 답변과 후속 문의 대응에 이용됩니다. 개인정보 관련 문의와 삭제 요청은 아래 이메일로 보내주세요.</p><a href="mailto:pani7071@gmail.com"><span class="__cf_email__" data-cfemail="39495857500e090e08795e54585055175a5654">[email&#160;protected]</span></a><p class="privacy-date">안내 기준일 2026.11.10</p></div></dialog>
  <dialog id="schedule"><div class="dialog-head"><h2>공연 안내</h2><button class="close" aria-label="닫기">×</button></div><div class="tabs" role="group" aria-label="공연 기간"><button data-schedule="today" class="active" aria-pressed="true">공연 중</button><button data-schedule="upcoming" aria-pressed="false">공연 예정</button></div><div id="scheduleContent" aria-live="polite"></div></dialog>
@@ -160,6 +159,6 @@
   <div id="concertArtists" role="group" aria-label="아티스트"></div>
   <button type="button" id="removeConcertLightstick">응원봉 내려놓기</button>
  </dialog>
- <script type="module" src="./static/app-IJN4JDBK.js?v=restore-walk-20261210"></script>
+ <script type="module" src="./static/app-IJN4JDBK.js?v=restore-walk-footer-20261210"></script>
 </body>
 </html>

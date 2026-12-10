@@ -21,11 +21,11 @@ installInputSafety({window:win,document:doc,canvas,joystick,getPlayer:()=>player
 const event=(type,props={})=>{const e=new Event(type,{cancelable:true});Object.assign(e,props);return e;};
 win.dispatchEvent(event('pointerup',{pointerId:17}));assert.equal(held,42);
 win.dispatchEvent(event('pointerup',{pointerId:42}));assert.equal(held,null);
-let e=event('contextmenu');doc.dispatchEvent(e);assert(e.defaultPrevented);assert.equal(route,1);assert.equal(cancels,1);assert.equal(clears,1);
-e=event('pointerdown',{pointerType:'mouse',button:2});canvas.dispatchEvent(e);assert(e.defaultPrevented);
+let e=event('contextmenu');doc.dispatchEvent(e);assert(e.defaultPrevented);assert.equal(route,0);assert.equal(cancels,0);assert.equal(clears,0);
+e=event('pointerdown',{pointerType:'mouse',button:2});canvas.dispatchEvent(e);assert(e.defaultPrevented);assert.equal(route,1);assert.equal(clears,0);
 for(const name of ['blur','pagehide','touchcancel']){const before=clears;win.dispatchEvent(event(name));assert(clears>before);}
 doc.hidden=true;let before=clears;doc.dispatchEvent(event('visibilitychange'));assert(clears>before);
-win.dispatchEvent(event('keydown',{code:'Escape'}));assert.equal(route,clears);
+before=clears;win.dispatchEvent(event('keydown',{code:'Escape'}));assert.equal(clears,before+1);assert.equal(route,clears+1);
 before=route;win.dispatchEvent(event('keydown',{code:'KeyW'}));assert.equal(route,before+1);
 before=route;joystick.dispatchEvent(event('pointerdown'));assert.equal(route,before+1);
 before=clears;joystick.dispatchEvent(event('lostpointercapture'));assert.equal(clears,before+1);
@@ -34,14 +34,17 @@ const automatic={closest(selector){return selector==='#autoEntryAction'||selecto
 e=event('focusin');Object.defineProperty(e,'target',{value:automatic});before=route;doc.dispatchEvent(e);assert.equal(route,before);
 const root=new URL('../',import.meta.url),html=readFileSync(new URL('index.html',root),'utf8'),app=readFileSync(new URL('static/app-IJN4JDBK.js',root),'utf8');
 assert(!/siteVersion|version-switch|我的版本|原版/.test(html));assert(!/refinePersonalWorld|personal-style/.test(app));
-assert(html.includes('walk-restore-20261210'));
+assert(html.includes('right-drag-20261210'));
+assert(!/has-entry-footer|welcome-handle|data-open="privacy"/.test(html));
+assert(/<footer id="entryFooter" class="entry-footer" hidden><\/footer>/.test(html));
 console.log('PASS: smooth frame-independent input, immediate release, bounded stalls, right-click suppression, route takeover, pointer identity and interruption cancellation; original single-version UI.');
 // Exercise the actual bundled player update rather than only the smoothing helper.
 const {db:T}=await import('../static/chunk-UTTWRDR2.js');
 const {runInNewContext}=await import('node:vm');
 // Load the actual class source without running browser texture initialization.
 const playerSource=readFileSync(new URL('static/chunk-GCVNO3UR.js',root),'utf8');
-const Player=runInNewContext(playerSource.slice(playerSource.indexOf('var q=51'),playerSource.indexOf('function vt('))+';ft',{z:T.MathUtils,stepWalkInput,O:()=>{}});
+const playerWindow=new EventTarget(),playerDocument=new EventTarget();
+const Player=runInNewContext(playerSource.slice(playerSource.indexOf('var q=51'),playerSource.indexOf('function vt('))+';ft',{z:T.MathUtils,stepWalkInput,O:()=>{},B:T.Vector3,et:T.Vector2,st:T.Ray,ht:T.Raycaster,G:()=>new T.Group(),AbortController,window:playerWindow,document:playerDocument,performance});
 function makePlayer(){
  const p=Object.create(Player.prototype),model=new T.Group();
  model.userData.tick=()=>{};model.userData.applyActions=()=>{};
@@ -53,3 +56,18 @@ const stalled=makePlayer(),normal=makePlayer();stalled.update(4,1000);normal.upd
 const joy=makePlayer();joy.keys.clear();joy.joyY=-1;for(let n=0;n<180;n++)joy.update(1/60,1000+n*17);const atThree=joy.pos.z;for(let n=0;n<60;n++)joy.update(1/60,5000+n*17);assert(Math.abs(joy.pos.z-atThree-9.1)<1e-5);
 joy.joyY=0;const released=joy.pos.clone();joy.update(1/60,7000);assert(joy.pos.equals(released));
 console.log('PASS: actual player stops on keyboard/joystick release, caps a stalled frame, and maintains constant joystick walking speed.');
+
+const pointerCanvas=new EventTarget();Object.assign(pointerCanvas,{focus(){},setPointerCapture(){},clientWidth:1000,clientHeight:700});
+let picks=0;
+const pointerPlayer=new Player(pointerCanvas,new T.PerspectiveCamera(),{paused:()=>false,onPick:()=>picks++,free:()=>true,ground:()=>0,solids:()=>[]});pointerPlayer.active=true;
+installInputSafety({window:playerWindow,document:playerDocument,canvas:pointerCanvas,getPlayer:()=>pointerPlayer,stopRoute(){},clearJoystick(){},releaseJoystick(){}});
+pointerCanvas.dispatchEvent(event('pointerdown',{pointerType:'mouse',pointerId:1,button:2,clientX:100,clientY:100}));
+assert(pointerPlayer.drag);const oldYaw=pointerPlayer.yaw;
+playerDocument.dispatchEvent(event('contextmenu'));assert(pointerPlayer.drag);
+pointerCanvas.dispatchEvent(event('pointermove',{pointerId:1,clientX:200,clientY:100}));assert.notEqual(pointerPlayer.yaw,oldYaw);
+pointerCanvas.dispatchEvent(event('pointerup',{pointerId:1,clientX:200,clientY:100}));assert.equal(picks,0);
+pointerCanvas.dispatchEvent(event('pointerdown',{pointerType:'mouse',pointerId:2,button:2,clientX:100,clientY:100}));
+pointerCanvas.dispatchEvent(event('pointerup',{pointerId:2,clientX:100,clientY:100}));assert.equal(picks,0);
+pointerCanvas.dispatchEvent(event('pointerdown',{pointerType:'mouse',pointerId:3,button:0,clientX:100,clientY:100}));
+pointerCanvas.dispatchEvent(event('pointerup',{pointerId:3,clientX:100,clientY:100}));assert.equal(picks,1);
+console.log('PASS: actual player right-drag rotates through contextmenu events, right-click never picks seats, and left-click picking remains available.');

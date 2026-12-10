@@ -7,9 +7,9 @@ export function installInputSafety({window:win,document:doc,canvas,joystick,getP
     player?.clear();
     clearJoystick();
   };
-  const context = event => { event.preventDefault(); stop(); };
+  const context = event => { event.preventDefault(); };
   doc.addEventListener('contextmenu',context,true);
-  canvas.addEventListener('pointerdown',event=>{if(event.pointerType==='mouse' && event.button!==0){event.preventDefault();event.stopImmediatePropagation();stop();}},true);
+  canvas.addEventListener('pointerdown',event=>{if(event.pointerType==='mouse' && event.button===2){event.preventDefault();stopRoute();getPlayer()?.autoWalk?.cancel?.();}else if(event.pointerType==='mouse' && event.button!==0){event.preventDefault();event.stopImmediatePropagation();}},true);
   joystick?.addEventListener('pointerdown',()=>{stopRoute();getPlayer()?.autoWalk?.cancel?.();},true);
   joystick?.addEventListener('lostpointercapture',stop);
   doc.addEventListener('focusin',event=>{if(event.target?.closest?.('button,select,input,textarea,summary,dialog') && !event.target.closest('#autoEntryAction'))stop();});
