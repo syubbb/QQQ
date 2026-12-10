@@ -91,6 +91,46 @@ export function orientGuidePath(player,path,{canWalk=lineWalkable}={}){
  }
  return remaining;
 }
+// Detect crossings between samples as well as points inside the avatar's clearance.
+function segmentDistance(center,a,b){
+ const x=b.x-a.x,z=b.z-a.z,length=x*x+z*z;
+ const t=length?Math.max(0,Math.min(1,((center.x-a.x)*x+(center.z-a.z)*z)/length)):0;
+ return Math.hypot(a.x+x*t-center.x,a.z+z*t-center.z);
+}
+
+export function avoidAvatar(player,path,canWalk=lineWalkable){
+ const center={x:player.pos.x,z:player.pos.z};
+ const clearance=1.25;
+ const departure=path.findIndex(p=>distance(center,p)>=clearance);
+ if(departure<0)return path;
+ let crossing=-1;
+ for(let i=departure;i<path.length-1;i++){
+  if(segmentDistance(center,path[i],path[i+1])<clearance)crossing=i;
+ }
+ if(crossing<0)return path;
+ const exit=path.findIndex((p,i)=>i>crossing&&distance(center,p)>=1.7);
+ if(exit<0)return path.slice(0,departure+1);
+ const end=path[exit];
+ const heading=Number.isFinite(player.heading)?player.heading:player.model?.rotation?.y??player.viewYaw??0;
+ const endAngle=Math.atan2(end.x-center.x,end.z-center.z);
+ const sweep=Math.atan2(Math.sin(endAngle-heading),Math.cos(endAngle-heading));
+ for(const radius of [3.2,2.5,1.8]){
+  for(const angle of [sweep,sweep+(sweep>0?-2:2)*Math.PI]){
+   const count=Math.max(2,Math.ceil(Math.abs(angle)/(Math.PI/14)));
+   const arc=Array.from({length:count+1},(_,i)=>{
+    const a=heading+angle*i/count;
+    return {x:center.x+Math.sin(a)*radius,z:center.z+Math.cos(a)*radius};
+   });
+   const next=[{...center,y:player.pos.y},...arc,end];
+   if(next.slice(1).every((point,i)=>canWalk(player,next[i],point)&&(i===0||segmentDistance(center,next[i],point)>=clearance))){
+    return [...traceWalkHeights(player,next),...path.slice(exit+1)];
+   }
+  }
+ }
+ // A narrow corridor may have no safe return arc. Continue beyond the occupied area.
+ return path.slice(exit);
+}
+
 // Round only corners that have room for a walkable arc.
 export function roundGuideCorners(player,path,canWalk=lineWalkable){
  if(path.length<3)return path;
@@ -133,7 +173,7 @@ export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
  const guidePixel=Array.from(canvas.getContext('2d').getImageData?.(64,28,1,1)?.data??[]);
  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
  const surfaces=createSurfacePicker(scene,player,T);
- const records=[],pool=[],geometry=new T.PlaneGeometry(1.2,1.65,1,6),base=geometry.attributes.position.array.slice();
+ const records=[],pool=[],geometry=new T.PlaneGeometry(1.2,1.65,4,10),base=geometry.attributes.position.array.slice();
  let path=[],routeKey=null,lastZone=null,lastPos=null,disposed=false,failedAt=null,lastHeading=null;
  function release(record){record.mesh.visible=false;pool.push(record.mesh);records.splice(records.indexOf(record),1);}
  function reset(){for(const record of records.slice())release(record);path=[];routeKey=null;lastPos=null;failedAt=null;lastHeading=null;}
@@ -142,16 +182,16 @@ export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
   if(!mesh){mesh=new T.Mesh(geometry.clone(),new T.MeshBasicMaterial({map:texture,transparent:true,opacity:.88,depthWrite:false,depthTest:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,blending:T.NormalBlending,toneMapped:false}));mesh.frustumCulled=false;mesh.raycast=()=>{};mesh.renderOrder=2;group.add(mesh);}
   mesh.visible=true;mesh.material.opacity=.88;
   const pos=mesh.geometry.attributes.position;
-  const saved={x:player.pos.x,y:player.pos.y,z:player.pos.z},rows=new Map();
+  const saved={x:player.pos.x,y:player.pos.y,z:player.pos.z};
   try{
+   player.pos.set(point.x,point.y??saved.y,point.z);
    for(let i=0;i<pos.count;i++){
-    const forward=base[i*3+1];let y=rows.get(forward);
-    if(y===undefined){
-     player.pos.set(point.x,point.y??saved.y,point.z);
-     const cx=point.x+point.dx*forward,cz=point.z+point.dz*forward;
-     const ground=player.ground(cx,cz);y=surfaces.height(cx,cz,Number.isFinite(ground)?ground:point.y??saved.y)+.065;rows.set(forward,y);
-    }
-    pos.setXYZ(i,point.x-point.dz*base[i*3]+point.dx*forward,y,point.z+point.dx*base[i*3]+point.dz*forward);
+    const across=base[i*3],forward=base[i*3+1];
+    const x=point.x-point.dz*across+point.dx*forward;
+    const z=point.z+point.dx*across+point.dz*forward;
+    const ground=player.ground(x,z);
+    const y=surfaces.height(x,z,Number.isFinite(ground)?ground:point.y??saved.y)+.065;
+    pos.setXYZ(i,x,y,z);
    }
   }finally{player.pos.set(saved.x,saved.y,saved.z);}
   pos.needsUpdate=true;mesh.geometry.computeBoundingSphere();
@@ -182,8 +222,10 @@ export function createRouteGuidance(world,T,{onStatus=()=>{}}={}) {
    for(const record of records.slice())release(record);
    if(path.length){
     const oriented=orientGuidePath(player,path);
-    const visiblePath=roundGuideCorners(player,oriented);
-    const points=sampleGuidePath(visiblePath,1.85,35,visiblePath!==oriented?1.1:2.75);
+    const visiblePath=avoidAvatar(player,roundGuideCorners(player,oriented));
+    const beginsAtAvatar=visiblePath.length>0&&distance(player.pos,visiblePath[0])<.1;
+    const startOffset=!beginsAtAvatar?.25:visiblePath!==oriented?1.1:2.75;
+    const points=sampleGuidePath(visiblePath,1.85,35,startOffset);
     for(const point of points){
      // Arc length alone cannot prevent overlap where the route doubles back.
      if(records.some(marker=>distance(marker,point)<1.55&&Math.abs((marker.y??player.pos.y)-(point.y??player.pos.y))<.65))continue;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {db as T} from '../static/chunk-UTTWRDR2.js';
-import {GUIDE_STYLES,planGuidePath,sampleGuidePath,drawGuideGlyph,createRouteGuidance,orientGuidePath,guidanceVisible,roundGuideCorners} from '../static/route-guidance.js';
+import {GUIDE_STYLES,planGuidePath,sampleGuidePath,drawGuideGlyph,createRouteGuidance,orientGuidePath,guidanceVisible,roundGuideCorners,avoidAvatar} from '../static/route-guidance.js';
 const player={pos:new T.Vector3(0,0,0),ground:()=>0,free:(x,z)=>!(Math.abs(x)<1.2 && z>3 && z<7)};
 const before=player.pos.clone(),route={x:0,z:12};
 const planned=planGuidePath(player,route);assert(planned.length>2,'blocked direct route needs a detour');assert(player.pos.equals(before),'planning must restore the player position');
@@ -88,3 +88,16 @@ for(let i=0;i<centers.length;i++)for(let j=0;j<i;j++){
  assert(Math.hypot(centers[i].x-centers[j].x,centers[i].z-centers[j].z)>=1.54,'folded routes must not stack marks');
 }
 wideGuide.dispose();
+
+const crossingPath=[{x:0,z:0},{x:0,z:3},{x:0,z:-5},{x:0,z:-12}];
+const bypass=avoidAvatar(turning,crossingPath);
+assert.deepEqual(bypass.at(-1),crossingPath.at(-1));
+assert(bypass.some(point=>Math.abs(point.x)>2.5));
+for(let i=1,departed=false;i<bypass.length;i++){
+ const a=bypass[i-1],b=bypass[i];
+ if(Math.hypot(a.x,a.z)>=1.25)departed=true;
+ if(!departed)continue;
+ for(let n=0;n<=10;n++)assert(Math.hypot(a.x+(b.x-a.x)*n/10,a.z+(b.z-a.z)*n/10)>=1.249);
+}
+const restricted=avoidAvatar(turning,crossingPath,()=>false);
+assert(restricted.every(point=>Math.hypot(point.x,point.z)>=1.7));
