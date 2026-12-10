@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>星河藝術廳 3D 導覽</title>
+<meta name="claude:search" content="虛構場館「星河藝術廳」的 3D 走動導覽。可在外觀、大廳、觀眾席之間行走，選座位看視角、換角色與應援棒、拍照。類似網頁版虛擬場館參觀。">
+<style>
+/* 夜間劇場：深靛底、琥珀燈 */
+:root{--bg:#0d1022;--panel:#171b36ee;--line:#ffffff24;--ink:#f3f1ea;--dim:#a9aac4;--amber:#ffc766}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 12px;cursor:pointer}
+button.on{background:var(--amber);color:#221700;border-color:var(--amber)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--amber)}
+.bar{position:fixed;display:flex;gap:6px;flex-wrap:wrap;z-index:2}
+#top{top:10px;left:10px;right:10px;justify-content:center}
+#tools{bottom:12px;right:12px;justify-content:flex-end;max-width:62%}
+#hint{position:fixed;left:50%;top:104px;transform:translateX(-50%);background:var(--panel);border-radius:20px;padding:4px 14px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#joy{position:fixed;left:18px;bottom:22px;width:110px;height:110px;border-radius:50%;background:#ffffff14;border:1px solid var(--line);touch-action:none;z-index:2}
+#knob{position:absolute;left:33px;top:33px;width:44px;height:44px;border-radius:50%;background:var(--amber)}
+#map{position:fixed;right:10px;top:140px;width:110px;height:130px;background:var(--panel);border-radius:10px}
+#dlg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,420px);max-height:78vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;z-index:5;display:none}
+#dlg h2{margin:0 0 10px;font-size:18px;color:var(--amber)}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;align-items:center}
+.sw{width:30px;height:30px;padding:0;border-radius:50%}
+.sw.on{outline:3px solid var(--ink)}
+.seats{display:grid;grid-template-columns:repeat(12,1fr);gap:3px}
+.seats button{padding:5px 0;border-radius:5px;font-size:11px}
+#dlg img{width:100%;border-radius:10px}
+</style>
+<canvas id="c"></canvas>
+<div class="bar" id="top"></div>
+<div id="hint"></div>
+<canvas id="map" width="220" height="260"></canvas>
+<div id="joy"><div id="knob"></div></div>
+<div class="bar" id="tools"></div>
+<div id="dlg" role="dialog"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const L={
+zh:{s:['01 外觀','02 大廳','03 觀眾席'],auto:'自動前進',jump:'跳',seat:'選座位',me:'角色',photo:'拍照',show:'節目',help:'操作',low:'省電',stand:'起身',close:'關閉',
+ h:['沿紅毯走進大門','走到深處的門進入觀眾席','走近座位區，或按「選座位」'],ht:'操作方式',hb:'WASD／方向鍵或左下搖桿移動，Shift 奔跑，空白鍵跳躍，拖曳畫面轉視角。虛構場館，與任何實際場地無關。',
+ st:'節目資訊（範例）',sb:['星河室內樂之夜・每週五 19:30','冬季合唱音樂會・12/24 18:00'],floor:'樓',sat:'目前座位',row:'排',no:'號',hair:'髮色',cloth:'衣服',stick:'應援棒',hat:'帽子',save:'長按或右鍵儲存圖片'},
+ko:{s:['01 외관','02 로비','03 객석'],auto:'자동 걷기',jump:'점프',seat:'좌석',me:'캐릭터',photo:'사진',show:'공연',help:'도움말',low:'절전',stand:'일어서기',close:'닫기',
+ h:['레드카펫을 따라 입장하세요','안쪽 문으로 객석에 들어가세요','좌석을 선택해 보세요'],ht:'조작 방법',hb:'WASD/방향키 또는 조이스틱으로 이동, Shift 달리기, Space 점프, 드래그로 시점 회전. 가상의 공연장입니다.',
+ st:'공연 정보 (예시)',sb:['은하 실내악의 밤 · 매주 금 19:30','겨울 합창 음악회 · 12/24 18:00'],floor:'층',sat:'현재 좌석',row:'열',no:'번',hair:'머리색',cloth:'옷',stick:'응원봉',hat:'모자',save:'길게 누르거나 우클릭해 저장'},
+en:{s:['01 Exterior','02 Lobby','03 Hall'],auto:'Auto walk',jump:'Jump',seat:'Seats',me:'Avatar',photo:'Photo',show:'Shows',help:'Help',low:'Low power',stand:'Stand up',close:'Close',
+ h:['Follow the red carpet to the doors','Take the far door into the hall','Pick a seat'],ht:'How to walk',hb:'WASD, arrows or joystick to move, Shift to run, Space to jump, drag to look. This venue is fictional.',
+ st:'Shows (sample)',sb:['Galaxy Chamber Night · Fri 19:30','Winter Choir Concert · 24 Dec 18:00'],floor:'F',sat:'Your seat',row:'row',no:'seat',hair:'Hair',cloth:'Outfit',stick:'Lightstick',hat:'Hat',save:'Long-press or right-click to save'}};
+const $=id=>document.getElementById(id);
+let lang='zh',me={hair:'#2b1d16',cloth:'#4a78d0',stick:'#ff6fb5',hat:false};
+try{const s=JSON.parse(localStorage.getItem('xh-tour'));if(s){lang=L[s.lang]?s.lang:lang;Object.assign(me,s.me)}}catch(e){}
+const save=()=>{try{localStorage.setItem('xh-tour',JSON.stringify({lang,me}))}catch(e){}};
+const T=()=>L[lang];
+if(!window.THREE){$('hint').textContent='3D 函式庫載入失敗，請重新整理';}
+const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,preserveDrawingBuffer:true});
+const cam=new THREE.PerspectiveCamera(62,1,.1,300);
+let low=false;
+function size(){R.setPixelRatio(low?1:Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+
+const mats={},mat=(c,glow)=>mats[c+glow]||(mats[c+glow]=glow?new THREE.MeshBasicMaterial({color:c}):new THREE.MeshLambertMaterial({color:c}));
+const cube=new THREE.BoxGeometry(1,1,1);
+function box(g,w,h,d,c,x,y,z,glow){const m=new THREE.Mesh(cube,mat(c,glow));m.scale.set(w,h,d);m.position.set(x,y,z);g.add(m);return m}
+function cyl(g,r,h,c,x,y,z){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,14),mat(c));m.position.set(x,y,z);g.add(m);return m}
+function sign(g,text,w,x,y,z){const c=document.createElement('canvas');c.width=1024;c.height=160;const k=c.getContext('2d');k.fillStyle='#ffd98c';k.font='bold 100px system-ui,sans-serif';k.textAlign='center';k.textBaseline='middle';k.fillText(text,512,80);const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w*160/1024),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true}));m.position.set(x,y,z);g.add(m)}
+function base(sky,amb,floor,w,d){const s=new THREE.Scene();s.background=new THREE.Color(sky);s.add(new THREE.HemisphereLight(0xdfe4ff,0x30251c,amb));const l=new THREE.DirectionalLight(0xffe2b0,.5);l.position.set(8,20,12);s.add(l);box(s,w,.2,d,floor,0,-.1,0);return s}
+
+// 場景：每個都有行走範圍、出入口、阻擋物
+function exterior(){const s=base('#151a38',.75,'#2a2d3e',80,80);
+ box(s,30,12,8,'#c9bda8',0,6,-24);box(s,32,1,10,'#8d806c',0,12.5,-24);
+ for(let x=-12;x<=12;x+=4){cyl(s,.55,9,'#e8ddc6',x,4.5,-19);if(x)box(s,2,3,.1,'#ffcf7a',x,8,-19.9,true)}
+ box(s,4,5,.2,'#ffe3a8',0,2.5,-19.9,true);sign(s,'星河藝術廳',14,0,10.6,-18.4);
+ box(s,3.4,.04,42,'#9c2236',0,.02,1);
+ for(let z=-14;z<22;z+=7)for(const x of[-7,7]){cyl(s,.1,4,'#555a70',x,2,z);box(s,.5,.5,.5,'#ffd98c',x,4.2,z,true);cyl(s,.2,1.4,'#4b3528',x*1.9,.7,z);const t=new THREE.Mesh(new THREE.ConeGeometry(1.6,3.6,9),mat('#1f5143'));t.position.set(x*1.9,3,z);s.add(t)}
+ for(let i=0;i<160;i++){const a=i*2.4,r=90+i%30;box(s,.3,.3,.3,'#ffffff',Math.cos(a)*r,18+(i*7)%60,Math.sin(a)*r,true)}
+ return{s,b:[-18,18,-19,26],start:[0,20],doors:[{x:0,z:-19,to:1}],block:[-12,-8,-4,4,8,12].map(x=>[x-.6,x+.6,-19.6,-18.4])}}
+function lobby(){const s=base('#2b2118',.9,'#cbb99c',28,36);
+ box(s,28,9,.4,'#7a2a35',0,4.5,-18);box(s,.4,9,36,'#e6d9bf',-14,4.5,0);box(s,.4,9,36,'#e6d9bf',14,4.5,0);
+ box(s,5,5,.3,'#2a1410',0,2.5,-17.7);sign(s,'觀眾席 HALL',7,0,6,-17.5);box(s,3,.04,34,'#9c2236',0,.02,0);
+ const block=[];for(const x of[-7,7])for(const z of[-9,3]){cyl(s,.7,9,'#f1e6cc',x,4.5,z);block.push([x-.8,x+.8,z-.8,z+.8])}
+ box(s,2,1.2,6,'#5a3a24',-11,.6,6);sign(s,'TICKETS',3,-11,2.4,6);block.push([-12.2,-9.8,3,9]);
+ for(const z of[-8,0,8]){box(s,.1,3.4,2.6,'#ffcf7a',13.7,3,z,true)}
+ for(const z of[-10,0,10]){const c=new THREE.Mesh(new THREE.SphereGeometry(.6,12,8),mat('#ffe3a8',true));c.position.set(0,8,z);s.add(c)}
+ return{s,b:[-13,13,-17,16],start:[0,13],doors:[{x:0,z:-17,to:2},{x:0,z:16,to:0}],block}}
+const seats=[],floors=[{y:.35,z:-4,rows:6,dy:.28},{y:4.2,z:8,rows:3,dy:.55},{y:8,z:12,rows:3,dy:.65}];
+function hall(){const s=base('#0b0a12',.65,'#3a2630',30,46);
+ box(s,22,1.2,8,'#8a5a32',0,.6,-18);box(s,24,10,.4,'#241a3a',0,5,-22.3);for(const x of[-12,12])box(s,2.5,11,1,'#8e1f33',x,5.5,-17);
+ sign(s,'GALAXY HALL',12,0,8,-22);for(let x=-8;x<=8;x+=4)box(s,.6,.3,.6,'#fff0c4',x,10.5,-17,true);
+ cyl(s,.05,1.5,'#222',0,1.95,-16);box(s,2.2,1,1.4,'#111',5,1.7,-19);
+ for(const x of[-15,15])box(s,.4,14,46,'#33202c',x,7,0);
+ floors.forEach((f,fi)=>{for(let r=0;r<f.rows;r++){const y=f.y+r*f.dy,z=f.z+r*1.7;
+   box(s,fi?24:22,.2,1.7,'#2a1b24',0,y-.45,z);
+   for(let n=0;n<12;n++){const x=(n-5.5)*1.4+(n<6?-1:1);box(s,1,.2,.8,'#a8283f',x,y,z);box(s,1,.9,.18,'#8e1f33',x,y+.45,z+.45);seats.push({f:fi,r,n,x,y,z})}}
+   if(fi)box(s,24,.8,.2,'#c79a52',0,f.y-.2,f.z-1)});
+ return{s,b:[-14,14,-12,20],start:[0,-8],doors:[{x:-14,z:-8,to:1}],block:[[-13,-1.2,-4.6,5],[1.2,13,-4.6,5]]}}
+const scenes=[exterior(),lobby(),hall()];
+sign(scenes[2].s,'EXIT',2,-13.9,3,-8);scenes[2].s.children.at(-1).rotation.y=Math.PI/2;
+
+const av=new THREE.Group();let stickMesh,legs=[];
+function dress(){av.clear();legs=[-.18,.18].map(x=>box(av,.24,.7,.26,'#222433',x,.35,0));
+ box(av,.7,.75,.42,me.cloth,0,1.07,0);box(av,.55,.52,.5,'#f2c7a5',0,1.7,0);box(av,.6,.2,.56,me.hair,0,2,0);box(av,.6,.4,.12,me.hair,0,1.76,.26);
+ for(const x of[-.12,.12])box(av,.07,.08,.02,'#222',x,1.72,-.26,true);
+ if(me.hat)box(av,.66,.2,.62,'#d64545',0,2.18,0);
+ box(av,.14,.55,.16,me.cloth,-.46,1.1,0);box(av,.14,.55,.16,me.cloth,.46,1.1,0);
+ box(av,.07,.3,.07,'#ddd',.46,.85,-.2);stickMesh=box(av,.14,.34,.14,me.stick,.46,1.14,-.2,true)}
+dress();
+
+let cur=0,pos=new THREE.Vector3(),yaw=0,pitch=.25,vy=0,auto=false,seat=null,t=0;
+function go(i,from){cur=i;seat=null;const S=scenes[i];let[x,z]=S.start;
+ if(from!==undefined&&from>i){const d=S.doors.find(d=>d.to===from);if(d){x=d.x;z=d.z+(i?2.5:3)}}
+ pos.set(x,0,z);yaw=0;pitch=.25;av.rotation.y=0;S.s.add(av);ui()}
+const keys={};
+addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;keys[e.code]=1;if(e.code==='Space'){e.preventDefault();jump()}if(e.code==='Escape')close()});
+addEventListener('keyup',e=>keys[e.code]=0);
+addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
+const jump=()=>{if(!seat&&pos.y===0)vy=6};
+let drag=null;const cv=$('c');
+cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.005;pitch=Math.max(seat?-.7:-.1,Math.min(1.1,pitch+(e.clientY-drag[1])*.004));drag=[e.clientX,e.clientY]};
+cv.onpointerup=cv.onpointercancel=()=>drag=null;
+let jx=0,jy=0;const joy=$('joy');
+function stick(e){const r=joy.getBoundingClientRect();let x=(e.clientX-r.left-55)/45,y=(e.clientY-r.top-55)/45;const m=Math.max(1,Math.hypot(x,y));jx=x/m;jy=y/m;$('knob').style.transform=`translate(${jx*33}px,${jy*33}px)`}
+joy.onpointerdown=e=>{joy.setPointerCapture(e.pointerId);stick(e)};
+joy.onpointermove=e=>{if(joy.hasPointerCapture(e.pointerId))stick(e)};
+joy.onpointerup=joy.onpointercancel=()=>{jx=jy=0;$('knob').style.transform=''};
+
+function el(tag,text,fn,cls){const b=document.createElement(tag);b.textContent=text;if(fn)b.onclick=fn;if(cls)b.className=cls;return b}
+const close=()=>{$('dlg').style.display='none'};
+function open(title){const d=$('dlg');d.textContent='';d.style.display='block';d.append(el('h2',title));const body=el('div','');d.append(body,el('button',T().close,close));return body}
+function row(p,...k){const r=el('div','',null,'row');r.append(...k);p.append(r);return r}
+function seatDlg(fi=0){const b=open(T().seat);
+ row(b,...[0,1,2].map(i=>el('button',(i+1)+' '+T().floor,()=>seatDlg(i),i===fi?'on':'')));
+ const g=el('div','',null,'seats');row(b,el('span','▔ STAGE ▔'));b.append(g);
+ seats.filter(s=>s.f===fi).forEach(s=>{const x=el('button',s.n+1,()=>sit(s),s===seat?'on':'');x.title=`${s.r+1} ${T().row} ${s.n+1} ${T().no}`;g.append(x)})}
+function sit(s){close();seat=s;auto=false;yaw=Math.atan2(s.x,s.z+18);pitch=0;ui()}
+function stand(){seat=null;pos.set(0,0,-8);yaw=0;pitch=.25;ui()}
+function meDlg(){const b=open(T().me);
+ for(const[k,l,cs]of[['hair',T().hair,['#2b1d16','#8a5a2b','#e8c36a','#d8d8e0','#b0455a']],['cloth',T().cloth,['#4a78d0','#2f9c7a','#e0734d','#8b62c9','#eeeeee']],['stick',T().stick,['#ff6fb5','#6fe3ff','#c6ff5e','#ffd24a','#b98bff']]])
+  row(b,el('span',l),...cs.map(c=>{const x=el('button','',()=>{me[k]=c;dress();save();meDlg()},'sw'+(me[k]===c?' on':''));x.style.background=c;x.setAttribute('aria-label',l+' '+c);return x}));
+ row(b,el('button',T().hat,()=>{me.hat=!me.hat;dress();save();meDlg()},me.hat?'on':''))}
+function photo(){R.render(scenes[cur].s,cam);const url=R.domElement.toDataURL('image/png');const b=open(T().photo);const i=new Image();i.src=url;i.alt=T().photo;b.append(i,el('p',T().save))}
+function info(h,lines){const b=open(h);lines.forEach(x=>b.append(el('p',x)))}
+function ui(){const t_=T(),top=$('top'),tl=$('tools');top.textContent='';tl.textContent='';
+ t_.s.forEach((n,i)=>top.append(el('button',n,()=>{close();go(i)},i===cur?'on':'')));
+ const sel=document.createElement('select');sel.setAttribute('aria-label','Language');for(const[k,n]of[['zh','繁中'],['ko','한국어'],['en','EN']])sel.append(new Option(n,k,false,k===lang));sel.onchange=()=>{lang=sel.value;save();close();ui()};top.append(sel);
+ if(cur===2){tl.append(el('button',t_.seat,()=>seatDlg(seat?seat.f:0)));if(seat)tl.append(el('button',t_.stand,stand,'on'))}
+ tl.append(el('button',t_.auto,()=>{if(seat)stand();auto=!auto;if(auto)yaw=0;ui()},auto?'on':''),el('button',t_.jump,jump),el('button',t_.me,meDlg),el('button',t_.photo,photo),el('button',t_.show,()=>info(t_.st,t_.sb)),el('button',t_.help,()=>info(t_.ht,[t_.hb])),el('button',t_.low,()=>{low=!low;size();ui()},low?'on':''));
+ $('hint').textContent=seat?`${t_.sat}：${seat.f+1} ${t_.floor} · ${seat.r+1} ${t_.row} ${seat.n+1} ${t_.no}`:t_.h[cur];
+ joy.style.display=seat?'none':''}
+function hit(x,z){const S=scenes[cur];return x<S.b[0]||x>S.b[1]||z<S.b[2]||z>S.b[3]||S.block.some(b=>x>b[0]&&x<b[1]&&z>b[2]&&z<b[3])}
+function map(){const k=$('map').getContext('2d'),S=scenes[cur],[a,b,c,d]=S.b,sc=Math.min(200/(b-a),240/(d-c)),X=x=>110+(x-(a+b)/2)*sc,Z=z=>130+(z-(c+d)/2)*sc;
+ k.clearRect(0,0,220,260);k.strokeStyle='#888';k.strokeRect(X(a),Z(c),(b-a)*sc,(d-c)*sc);k.fillStyle='#666a8c';S.block.forEach(q=>k.fillRect(X(q[0]),Z(q[2]),(q[1]-q[0])*sc,(q[3]-q[2])*sc));
+ k.fillStyle='#6fe3ff';S.doors.forEach(q=>k.fillRect(X(q.x)-8,Z(q.z)-4,16,8));k.fillStyle='#ffc766';k.beginPath();k.arc(X(pos.x),Z(pos.z),7,0,7);k.fill()}
+let last=0;
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);if(low&&dt<.032)return;last=now;t+=dt;
+ if(seat){av.visible=false;cam.position.set(seat.x,seat.y+1.25,seat.z);cam.lookAt(seat.x-Math.sin(yaw)*Math.cos(pitch),seat.y+1.25-Math.sin(pitch),seat.z-Math.cos(yaw)*Math.cos(pitch))}
+ else{av.visible=true;let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jy,r=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx;
+  if(auto){if(f||r){auto=false;ui()}else f=1}
+  const m=Math.hypot(f,r);let moved=false;
+  if(m>.1&&$('dlg').style.display!=='block'){const v=(keys.ShiftLeft||keys.ShiftRight?10:5.5)*dt/Math.max(1,m),dx=(-Math.sin(yaw)*f+Math.cos(yaw)*r)*v,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*r)*v;
+   if(!hit(pos.x+dx,pos.z)){pos.x+=dx;moved=true}if(!hit(pos.x,pos.z+dz)){pos.z+=dz;moved=true}
+   av.rotation.y=Math.atan2(-dx,-dz);if(auto&&!moved){auto=false;ui()}}
+  vy-=16*dt;pos.y=Math.max(0,pos.y+vy*dt);if(!pos.y)vy=0;
+  legs.forEach((l,i)=>l.position.z=moved?Math.sin(t*11+i*Math.PI)*.2:0);av.position.copy(pos);
+  const d=cur?6.5:8;cam.position.set(pos.x+Math.sin(yaw)*Math.cos(pitch)*d,pos.y+1.8+Math.sin(pitch)*d,pos.z+Math.cos(yaw)*Math.cos(pitch)*d);
+  if(cur){const S=scenes[cur];cam.position.x=Math.max(S.b[0],Math.min(S.b[1],cam.position.x));cam.position.z=Math.min(cam.position.z,S.b[3]+2)}
+  cam.lookAt(pos.x,pos.y+1.7,pos.z);
+  const door=scenes[cur].doors.find(q=>Math.hypot(pos.x-q.x,pos.z-q.z)<1.4);if(door){const a=auto;go(door.to,cur);auto=a&&door.to>0&&door.to<2;ui()}}
+ map();R.render(scenes[cur].s,cam)}
+go(0);requestAnimationFrame(loop);
+</script>
+</body>
+</html>
