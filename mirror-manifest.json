@@ -10,7 +10,7 @@
     },
     "index.html": {
       "sourceSha256": "77f92371f1414ebb6085aa69fd81419f85c3fa00bcae3b52faf85dce163dcd8c",
-      "packagedSha256": "8a9d15477d28622e8e0b65bf1204520a74b3949b7c190368ea62f9e284f08c9d",
+      "packagedSha256": "97959bfb1a3826e40a9adf80d4e0c2585d8c88a0fe1a0240e1bd809e98b3a885",
       "bytes": 29050
     },
     "static/Paperlogy-400-extra-00-ASOXD54Q.woff2": {
@@ -2127,8 +2127,8 @@
     },
     "data/performances-2027-01-01.json": {
       "sourceSha256": null,
-      "packagedSha256": "aa814d2c5ffd779713a440c5487d314ace21e01971c333821b926db8122f86e4",
-      "bytes": 33172,
+      "packagedSha256": "ac0e68a3f8fc60d5c1aa1bb13f276ef676f561c22ec9c7c5c2bc61512f9e6750",
+      "bytes": 33440,
       "localOnly": true,
       "synchronizedFrom": "https://stage-on.kr/data/performances-2027-01-01.json"
     }
