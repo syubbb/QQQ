@@ -1,10 +1,10 @@
 {
-  "lastSuccessfulCheckAt": "2027-01-01T21:39:38.936247+00:00",
+  "lastSuccessfulCheckAt": "2027-01-02T01:53:57.524078+00:00",
   "snapshotDate": "2027-01-02",
   "source": "https://stage-on.kr/data/performances-2027-01-02.json",
-  "sourceCollectedAt": "2026-12-31T21:24:31.413Z",
+  "sourceCollectedAt": "2027-01-01T21:41:59.511Z",
   "sourceRefreshStatus": "complete",
   "venueCount": 14,
-  "dataChanged": false,
+  "dataChanged": true,
   "cadence": "hourly; extra check shortly after midnight Asia/Seoul"
 }
